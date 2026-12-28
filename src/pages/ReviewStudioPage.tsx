@@ -874,10 +874,10 @@ export function ReviewStudioPage() {
             <Link
               to={shareableLink.relativeUrl}
               onClick={handleOpenClientFormAndSaveDraft}
-              className="inline-flex items-center justify-center gap-1.5 bg-[#161619] hover:bg-[#27272A] text-[#FFD400] font-mono text-xs font-bold uppercase px-3.5 py-2 border-2 border-[#0B0B0B] shadow-[4px_4px_0_#000000] brutal-press-sm"
+              className="inline-flex items-center justify-center gap-1.5 bg-[#161619] hover:bg-[#27272A] text-[#FFD400] comic-btn text-xs px-3.5 py-2 border-[#0B0B0B] rounded-[6px]"
             >
               <span>Preview Form</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" />
             </Link>
           </div>
         </div>
@@ -1262,9 +1262,9 @@ export function ReviewStudioPage() {
                 <button
                   type="button"
                   onClick={handleSaveDraft}
-                  className="inline-flex items-center gap-2 bg-[#F2ECE1] hover:bg-[#FFFFFF] text-[#0B0B0B] font-cinema font-bold text-[14.5px] uppercase tracking-[0.04em] px-4 py-2.5 rounded-[6px] border-2 border-[#0B0B0B] shadow-[4px_4px_0_#0B0B0B] cursor-pointer brutal-press-sm"
+                  className="inline-flex items-center gap-2 bg-[#F2ECE1] hover:bg-[#FFFFFF] text-[#0B0B0B] comic-btn text-[12.5px] sm:text-[13px] px-4 py-2.5 rounded-[7px] border-[#0B0B0B] cursor-pointer"
                 >
-                  <Save className="w-4 h-4 stroke-[2.2]" />
+                  <Save className="w-4 h-4 stroke-[2.5]" />
                   <span>SAVE LOCAL DRAFT</span>
                 </button>
 
@@ -1272,9 +1272,9 @@ export function ReviewStudioPage() {
                   type="button"
                   onClick={() => handleRunReview(true)}
                   title="Inject 2 fabricated AI claims to watch Receipt Verifier catch and demote them"
-                  className="inline-flex items-center gap-2 bg-[#EC5B82] hover:bg-[#F46E93] text-[#0B0B0B] font-cinema font-bold text-[14.5px] uppercase tracking-[0.04em] px-4 py-2.5 rounded-[6px] border-2 border-[#0B0B0B] shadow-[4px_4px_0_#0B0B0B] cursor-pointer brutal-press-sm"
+                  className="inline-flex items-center gap-2 bg-[#EC5B82] hover:bg-[#F46E93] text-[#0B0B0B] comic-btn text-[12.5px] sm:text-[13px] px-4 py-2.5 rounded-[7px] border-[#0B0B0B] cursor-pointer"
                 >
-                  <FlaskConical className="w-4 h-4 stroke-[2.2]" />
+                  <FlaskConical className="w-4 h-4 stroke-[2.5]" />
                   <span>TEST HALLUCINATION SUITE</span>
                 </button>
               </div>
@@ -1303,7 +1303,7 @@ export function ReviewStudioPage() {
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-cinema font-bold text-[14px] uppercase tracking-[0.05em] text-[#0B0B0B] mr-1">
+                    <span className="font-comic text-[12.5px] uppercase tracking-[0.04em] text-[#0B0B0B] mr-1">
                       SOURCE:
                     </span>
                     {SOURCE_BUTTONS.map((btn) => {
@@ -1313,10 +1313,10 @@ export function ReviewStudioPage() {
                           key={btn.presetId}
                           type="button"
                           onClick={() => handleLoadPreset(btn.presetId)}
-                          className={`font-sans text-[12px] font-bold px-3 py-1.5 rounded-[5px] border-2 border-[#0B0B0B] cursor-pointer transition-all ${
+                          className={`comic-menu-pill text-[11px] sm:text-[11.5px] px-3 py-1.5 rounded-[6px] border-2 border-[#0B0B0B] cursor-pointer ${
                             isActive
-                              ? 'bg-[#FFD400] text-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
-                              : 'bg-[#18181B] text-[#F4F4F5] hover:bg-[#27272A]'
+                              ? 'bg-[#FFD400] text-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
+                              : 'bg-[#18181B] text-[#F4F4F5] hover:bg-[#27272A] shadow-[2px_2px_0_#0B0B0B]'
                           }`}
                         >
                           {btn.displayLabel}
@@ -1328,7 +1328,7 @@ export function ReviewStudioPage() {
                   <div className="flex items-center gap-1.5">
                     <label
                       htmlFor="pack-select"
-                      className="font-mono text-[10.5px] font-bold uppercase text-[#3F3F46]"
+                      className="font-comic text-[11px] uppercase tracking-[0.04em] text-[#18181B]"
                     >
                       PACK:
                     </label>
@@ -1336,7 +1336,7 @@ export function ReviewStudioPage() {
                       id="pack-select"
                       value={pack}
                       onChange={(e) => handlePackChange(e.target.value as ProjectPack)}
-                      className="font-mono text-[11.5px] font-bold bg-[#FFFFFF] text-[#0B0B0B] rounded-[4px] border-2 border-[#0B0B0B] px-2 py-1 cursor-pointer"
+                      className="font-comic text-[11.5px] uppercase tracking-[0.03em] bg-[#FFFFFF] text-[#0B0B0B] rounded-[5px] border-2 border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B] px-2.5 py-1 cursor-pointer"
                     >
                       {PACKS.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -1369,12 +1369,12 @@ export function ReviewStudioPage() {
                     <button
                       type="button"
                       onClick={handleTogglePiiMask}
-                      className="inline-flex items-center gap-2 font-cinema font-bold text-[14px] uppercase tracking-[0.04em] text-[#0B0B0B] cursor-pointer"
+                      className="inline-flex items-center gap-2 font-comic text-[12px] uppercase tracking-[0.03em] text-[#0B0B0B] cursor-pointer hover:-translate-y-[0.5px] transition-transform"
                     >
-                      <ShieldCheck className="w-4 h-4 stroke-[2.2]" />
+                      <ShieldCheck className="w-4 h-4 stroke-[2.4]" />
                       <span>MASK PII</span>
                       <span
-                        className={`inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[1.5px] border-[#0B0B0B] ${
+                        className={`inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[2px] border-[#0B0B0B] ${
                           piiMaskEnabled ? 'bg-[#3CD07A]' : 'bg-[#FFFFFF]'
                         }`}
                       >
@@ -1385,10 +1385,10 @@ export function ReviewStudioPage() {
                     <button
                       type="button"
                       onClick={handleLiveReceiptAudit}
-                      className="inline-flex items-center gap-2 font-cinema font-bold text-[14px] uppercase tracking-[0.04em] text-[#0B0B0B] cursor-pointer"
+                      className="inline-flex items-center gap-2 font-comic text-[12px] uppercase tracking-[0.03em] text-[#0B0B0B] cursor-pointer hover:-translate-y-[0.5px] transition-transform"
                     >
-                      <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[1.5px] border-[#0B0B0B] bg-[#3CD07A]">
-                        <Check className="w-3 h-3 stroke-[2.8]" />
+                      <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[2px] border-[#0B0B0B] bg-[#3CD07A]">
+                        <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                       <span>AUDIT RECEIPTS</span>
                     </button>
@@ -1396,14 +1396,14 @@ export function ReviewStudioPage() {
                     <button
                       type="button"
                       onClick={() => handleToggleAutoGenQuestions()}
-                      className="inline-flex items-center gap-2 font-cinema font-bold text-[14px] uppercase tracking-[0.04em] text-[#0B0B0B] cursor-pointer"
+                      className="inline-flex items-center gap-2 font-comic text-[12px] uppercase tracking-[0.03em] text-[#0B0B0B] cursor-pointer hover:-translate-y-[0.5px] transition-transform"
                     >
                       <span
-                        className={`inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[1.5px] border-[#0B0B0B] ${
+                        className={`inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[2px] border-[#0B0B0B] ${
                           autoGenQuestions ? 'bg-[#3CD07A]' : 'bg-[#FFFFFF]'
                         }`}
                       >
-                        {autoGenQuestions ? <Check className="w-3 h-3 stroke-[2.8]" /> : null}
+                        {autoGenQuestions ? <Check className="w-3 h-3 stroke-[3]" /> : null}
                       </span>
                       <span>CLIENT LINK + A/B/C</span>
                     </button>
@@ -1412,11 +1412,11 @@ export function ReviewStudioPage() {
                       type="button"
                       onClick={() => setPreferAi((p) => !p)}
                       title="Toggle serverless Hybrid LLM extraction with retry + circuit-breaker fallback"
-                      className={`inline-flex items-center gap-1 font-mono text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-[4px] border border-[#0B0B0B] cursor-pointer ${
-                        preferAi ? 'bg-[#FFD400]/65 text-[#0B0B0B]' : 'bg-[#E4E4E7] text-[#3F3F46]'
+                      className={`inline-flex items-center gap-1 font-comic text-[10.5px] uppercase tracking-[0.03em] px-2.5 py-1 rounded-[5px] border-2 border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B] cursor-pointer ${
+                        preferAi ? 'bg-[#FFD400] text-[#0B0B0B]' : 'bg-[#E4E4E7] text-[#3F3F46]'
                       }`}
                     >
-                      <Sparkles className="w-3 h-3" />
+                      <Sparkles className="w-3 h-3 stroke-[2.5]" />
                       {preferAi ? 'HYBRID AI+CB' : 'RULES ONLY'}
                     </button>
 
@@ -1424,13 +1424,13 @@ export function ReviewStudioPage() {
                       type="button"
                       onClick={() => setShowAiConfig((p) => !p)}
                       title="Optional session-only Gemini / Groq / OpenAI / OpenRouter API key for live Hybrid AI extraction"
-                      className={`inline-flex items-center gap-1 font-mono text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-[4px] border border-[#0B0B0B] cursor-pointer ${
+                      className={`inline-flex items-center gap-1 font-comic text-[10.5px] uppercase tracking-[0.03em] px-2.5 py-1 rounded-[5px] border-2 border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B] cursor-pointer ${
                         hasActiveSessionKey
                           ? 'bg-[#3CD07A] text-[#0B0B0B]'
                           : 'bg-[#FFFFFF] hover:bg-[#FFD400]/35 text-[#0B0B0B]'
                       }`}
                     >
-                      <KeyRound className="w-3 h-3" />
+                      <KeyRound className="w-3 h-3 stroke-[2.5]" />
                       {hasActiveSessionKey ? `AI KEY (${aiProvider})` : 'AI KEY'}
                     </button>
                   </div>
@@ -1439,10 +1439,10 @@ export function ReviewStudioPage() {
                     type="button"
                     onClick={() => handleRunReview(false)}
                     disabled={isRunning}
-                    className="inline-flex items-center justify-center gap-2 bg-[#FFD400] hover:bg-[#FFE033] disabled:opacity-60 text-[#0B0B0B] font-sans font-extrabold text-[14.5px] uppercase tracking-[0.02em] px-6 py-2.5 rounded-[6px] border-2 border-[#0B0B0B] shadow-[4px_4px_0_#0B0B0B] cursor-pointer brutal-press-sm"
+                    className="inline-flex items-center justify-center gap-2 bg-[#FFD400] hover:bg-[#FFE033] disabled:opacity-60 text-[#0B0B0B] comic-btn text-[14px] px-6 py-2.5 rounded-[7px] border-[#0B0B0B] cursor-pointer"
                   >
                     <span>{isRunning ? 'VERIFYING...' : 'RUN REVIEW'}</span>
-                    <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                    <ArrowRight className="w-4 h-4 stroke-[2.8]" />
                   </button>
                 </div>
 
@@ -1499,7 +1499,7 @@ export function ReviewStudioPage() {
             {/* RIGHT: REVIEW PIPELINE Card — Layered Glass Tier 3 */}
             <div className="lg:col-span-3 glass-3 glass-sheen text-[#FFFFFF] border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#2E2E34]">
-                <span className="inline-block bg-[#FFD400] text-[#0B0B0B] font-cinema font-bold text-[13.5px] uppercase tracking-[0.05em] px-3 py-0.5 rounded-[3px] border border-[#0B0B0B]">
+                <span className="inline-block bg-[#FFD400] text-[#0B0B0B] font-comic text-[12px] uppercase tracking-[0.04em] px-3 py-0.5 rounded-[4px] border-[1.5px] border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]">
                   REVIEW PIPELINE
                 </span>
                 <span
@@ -1521,13 +1521,13 @@ export function ReviewStudioPage() {
                       onClick={step.onClick}
                       className={`w-full text-left px-2.5 py-2 rounded-[6px] flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
                         isHighlighted
-                          ? 'bg-[#FFD400] text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[2px_2px_0_#000000]'
+                          ? 'bg-[#FFD400] text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[3px_3px_0_#000000]'
                           : 'bg-transparent hover:bg-[#222227] text-[#ECECEF] border border-transparent'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`inline-flex items-center justify-center w-8 h-8 rounded-[5px] font-cinema font-extrabold text-[16px] leading-none shrink-0 border-[1.5px] border-[#0B0B0B] ${
+                          className={`inline-flex items-center justify-center w-8 h-8 rounded-[5px] font-comic text-[14px] leading-none shrink-0 border-2 border-[#0B0B0B] ${
                             isHighlighted
                               ? 'bg-[#FFFFFF] text-[#0B0B0B]'
                               : 'bg-[#F3EDE2] text-[#0B0B0B]'
@@ -1537,8 +1537,8 @@ export function ReviewStudioPage() {
                         </span>
                         <div className="min-w-0">
                           <div
-                            className={`font-cinema font-extrabold text-[14.5px] uppercase tracking-[0.04em] leading-tight ${
-                              isHighlighted ? 'text-[#0B0B0B]' : 'text-[#FFFFFF]'
+                            className={`font-comic text-[13px] uppercase tracking-[0.04em] leading-tight ${
+                              isHighlighted ? 'text-[#0B0B0B]' : 'text-[#FFFFFF] comic-ink-light'
                             }`}
                           >
                             {step.title}
@@ -1581,13 +1581,13 @@ export function ReviewStudioPage() {
           >
             <div className="flex flex-wrap items-center gap-3">
               <span
-                className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-[6px] border-2 border-[#0B0B0B] font-cinema font-extrabold text-[18px] sm:text-[20px] uppercase tracking-[0.03em] shadow-[3px_3px_0_#000000] ${
+                className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-[7px] border-[2.5px] border-[#0B0B0B] font-comic text-[15px] sm:text-[17px] uppercase tracking-[0.03em] shadow-[4px_4px_0_#000000] ${
                   review.gate.status === 'GO'
                     ? 'bg-[#3CD07A] text-[#0B0B0B]'
                     : 'bg-[#EC5B82] text-[#0B0B0B]'
                 }`}
               >
-                <CheckCircle2 className="w-5 h-5 stroke-[2.3] shrink-0" />
+                <CheckCircle2 className="w-5 h-5 stroke-[2.5] shrink-0" />
                 <span>
                   {review.gate.status === 'GO'
                     ? 'GATE: GO (READY TO FREEZE SOW)'
@@ -1611,12 +1611,12 @@ export function ReviewStudioPage() {
                   setFindingFilter('CONFIRMED');
                   scrollToWorkspace();
                 }}
-                className="bg-[#3CD07A] hover:brightness-105 text-[#0B0B0B] rounded-[6px] border-2 border-[#0B0B0B] px-4 py-1.5 text-center min-w-[96px] cursor-pointer shadow-[2px_2px_0_#000000]"
+                className="bg-[#3CD07A] hover:brightness-105 text-[#0B0B0B] comic-btn rounded-[7px] border-[#0B0B0B] px-4 py-1.5 text-center min-w-[96px] cursor-pointer"
               >
-                <div className="font-sans font-extrabold text-xl leading-none">
+                <div className="font-comic text-xl leading-none">
                   {review.gate.confirmedCount}
                 </div>
-                <div className="font-cinema font-bold text-[12px] uppercase tracking-wider mt-0.5">
+                <div className="font-comic text-[10.5px] uppercase tracking-wider mt-0.5">
                   CONFIRMED
                 </div>
               </button>
@@ -1629,12 +1629,12 @@ export function ReviewStudioPage() {
                   setFindingFilter('UNCLEAR');
                   scrollToWorkspace();
                 }}
-                className="bg-[#FFD400] hover:brightness-105 text-[#0B0B0B] rounded-[6px] border-2 border-[#0B0B0B] px-4 py-1.5 text-center min-w-[96px] cursor-pointer shadow-[2px_2px_0_#000000]"
+                className="bg-[#FFD400] hover:brightness-105 text-[#0B0B0B] comic-btn rounded-[7px] border-[#0B0B0B] px-4 py-1.5 text-center min-w-[96px] cursor-pointer"
               >
-                <div className="font-sans font-extrabold text-xl leading-none">
+                <div className="font-comic text-xl leading-none">
                   {review.gate.unclearCount}
                 </div>
-                <div className="font-cinema font-bold text-[12px] uppercase tracking-wider mt-0.5">
+                <div className="font-comic text-[10.5px] uppercase tracking-wider mt-0.5">
                   UNCLEAR
                 </div>
               </button>
@@ -1647,12 +1647,12 @@ export function ReviewStudioPage() {
                   setFindingFilter('MISSING');
                   scrollToWorkspace();
                 }}
-                className="bg-[#EC5B82] hover:brightness-105 text-[#0B0B0B] rounded-[6px] border-2 border-[#0B0B0B] px-4 py-1.5 text-center min-w-[96px] cursor-pointer shadow-[2px_2px_0_#000000]"
+                className="bg-[#EC5B82] hover:brightness-105 text-[#0B0B0B] comic-btn rounded-[7px] border-[#0B0B0B] px-4 py-1.5 text-center min-w-[96px] cursor-pointer"
               >
-                <div className="font-sans font-extrabold text-xl leading-none">
+                <div className="font-comic text-xl leading-none">
                   {review.gate.missingCount}
                 </div>
-                <div className="font-cinema font-bold text-[12px] uppercase tracking-wider mt-0.5">
+                <div className="font-comic text-[10.5px] uppercase tracking-wider mt-0.5">
                   MISSING
                 </div>
               </button>
@@ -1713,10 +1713,10 @@ export function ReviewStudioPage() {
                         setPrimaryTab(tab.id);
                         scrollToWorkspace();
                       }}
-                      className={`w-full inline-flex items-center justify-center gap-1.5 font-cinema font-bold text-[14.5px] uppercase tracking-[0.04em] px-3 py-2 rounded-[6px] cursor-pointer transition-all ${
+                      className={`w-full inline-flex items-center justify-center gap-1.5 comic-menu-pill text-[12px] xl:text-[12.5px] px-3 py-2.5 rounded-[7px] cursor-pointer ${
                         isActive
-                          ? 'bg-[#FFD400] text-[#0B0B0B] border-[1.5px] border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
-                          : 'bg-transparent hover:bg-[#0B0B0B]/5 text-[#0B0B0B] border-[1.5px] border-transparent'
+                          ? 'bg-[#FFD400] text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B] -rotate-[0.5deg]'
+                          : 'bg-transparent hover:bg-[#0B0B0B]/8 text-[#0B0B0B] border-2 border-transparent'
                       }`}
                     >
                       <Icon className="w-4 h-4 stroke-[2.2] shrink-0" />
@@ -1759,37 +1759,37 @@ export function ReviewStudioPage() {
                         <button
                           type="button"
                           onClick={() => setBriefSubView('compiled')}
-                          className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase px-3 py-1.5 rounded-[5px] cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 comic-menu-pill text-[11.5px] px-3.5 py-2 rounded-[6px] border-2 cursor-pointer ${
                             briefSubView === 'compiled'
-                              ? 'bg-[#FFD400] text-[#0B0B0B]'
-                              : 'bg-[#0E0E10] text-[#ECECEF] hover:bg-[#242429]'
+                              ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
+                              : 'bg-[#0E0E10] text-[#ECECEF] border-[#32323B] hover:bg-[#242429]'
                           }`}
                         >
-                          <FileText className="w-3.5 h-3.5" />
+                          <FileText className="w-3.5 h-3.5 stroke-[2.5]" />
                           Compiled Brief &amp; Checklist
                         </button>
                         <button
                           type="button"
                           onClick={() => setBriefSubView('findings')}
-                          className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase px-3 py-1.5 rounded-[5px] cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 comic-menu-pill text-[11.5px] px-3.5 py-2 rounded-[6px] border-2 cursor-pointer ${
                             briefSubView === 'findings'
-                              ? 'bg-[#3CD07A] text-[#0B0B0B]'
-                              : 'bg-[#0E0E10] text-[#ECECEF] hover:bg-[#242429]'
+                              ? 'bg-[#3CD07A] text-[#0B0B0B] border-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
+                              : 'bg-[#0E0E10] text-[#ECECEF] border-[#32323B] hover:bg-[#242429]'
                           }`}
                         >
-                          <ListChecks className="w-3.5 h-3.5" />
+                          <ListChecks className="w-3.5 h-3.5 stroke-[2.5]" />
                           Verified Findings ({review.items.length})
                         </button>
                         <button
                           type="button"
                           onClick={() => setBriefSubView('audit')}
-                          className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase px-3 py-1.5 rounded-[5px] cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 comic-menu-pill text-[11.5px] px-3.5 py-2 rounded-[6px] border-2 cursor-pointer ${
                             briefSubView === 'audit'
-                              ? 'bg-[#EC5B82] text-[#0B0B0B]'
-                              : 'bg-[#0E0E10] text-[#ECECEF] hover:bg-[#242429]'
+                              ? 'bg-[#EC5B82] text-[#0B0B0B] border-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
+                              : 'bg-[#0E0E10] text-[#ECECEF] border-[#32323B] hover:bg-[#242429]'
                           }`}
                         >
-                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5]" />
                           Receipt Audit ({review.auditLog.length})
                         </button>
                       </div>
@@ -1815,9 +1815,9 @@ export function ReviewStudioPage() {
                                 key={key}
                                 type="button"
                                 onClick={() => setFindingFilter(key)}
-                                className={`font-mono text-[11px] font-bold px-2.5 py-1 rounded-[4px] border cursor-pointer ${
+                                className={`comic-menu-pill text-[11px] px-3 py-1.5 rounded-[5px] border-2 cursor-pointer ${
                                   findingFilter === key
-                                    ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B]'
+                                    ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
                                     : 'bg-[#0E0E10] text-[#F5F5F0] border-[#32323B]'
                                 }`}
                               >
@@ -2333,9 +2333,9 @@ export function ReviewStudioPage() {
                                 key={fmt}
                                 type="button"
                                 onClick={() => setQFormat(fmt)}
-                                className={`font-mono text-xs font-bold px-3 py-1.5 rounded-[5px] border cursor-pointer ${
+                                className={`comic-menu-pill text-[11.5px] px-3.5 py-1.5 rounded-[6px] border-2 cursor-pointer ${
                                   qFormat === fmt
-                                    ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B]'
+                                    ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B] shadow-[2.5px_2.5px_0_#0B0B0B]'
                                     : 'bg-[#0E0E10] text-[#F5F7F0] border-[#32323B]'
                                 }`}
                               >
@@ -2349,9 +2349,9 @@ export function ReviewStudioPage() {
                             <button
                               type="button"
                               onClick={() => setQTone('en')}
-                              className={`font-mono text-xs font-bold px-2.5 py-1 rounded-[4px] border cursor-pointer ${
+                              className={`comic-menu-pill text-[11px] px-3 py-1.5 rounded-[5px] border-2 cursor-pointer ${
                                 qTone === 'en'
-                                  ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B]'
+                                  ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
                                   : 'bg-[#0E0E10] text-[#F5F7F0] border-[#32323B]'
                               }`}
                             >
@@ -2360,9 +2360,9 @@ export function ReviewStudioPage() {
                             <button
                               type="button"
                               onClick={() => setQTone('hinglish')}
-                              className={`font-mono text-xs font-bold px-2.5 py-1 rounded-[4px] border cursor-pointer ${
+                              className={`comic-menu-pill text-[11px] px-3 py-1.5 rounded-[5px] border-2 cursor-pointer ${
                                 qTone === 'hinglish'
-                                  ? 'bg-[#3CD07A] text-[#0B0B0B] border-[#0B0B0B]'
+                                  ? 'bg-[#3CD07A] text-[#0B0B0B] border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
                                   : 'bg-[#0E0E10] text-[#F5F7F0] border-[#32323B]'
                               }`}
                             >

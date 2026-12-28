@@ -213,11 +213,11 @@ export function DraftsPage() {
 
                 <Link
                   to="/app"
-                  className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-cinema font-bold text-[16px] uppercase tracking-[0.04em] px-6 py-2.5 rounded-[6px] border-2 border-[#0B0B0B] shadow-[5px_5px_0_#0B0B0B] brutal-press-sm"
+                  className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] comic-btn text-[13.5px] px-5 py-2.5 rounded-[7px] border-[#0B0B0B]"
                 >
-                  <FilePlus2 className="w-4 h-4 stroke-[2.3]" />
+                  <FilePlus2 className="w-4 h-4 stroke-[2.5]" />
                   <span>NEW REVIEW</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                  <ArrowRight className="w-4 h-4 stroke-[2.7]" />
                 </Link>
               </div>
             </div>
@@ -256,14 +256,14 @@ export function DraftsPage() {
                     key={`gate-${gf}`}
                     type="button"
                     onClick={() => setGateFilter(gf)}
-                    className={`font-mono font-bold text-xs uppercase px-3 py-1.5 rounded-[6px] cursor-pointer transition-all ${
+                    className={`comic-menu-pill text-[11px] px-3 py-1.5 rounded-[6px] cursor-pointer ${
                       isGateActive
                         ? gf === 'GO'
-                          ? 'bg-[#3CD07A] text-[#0B0B0B] border-2 border-[#0B0B0B]'
+                          ? 'bg-[#3CD07A] text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[2.5px_2.5px_0_#0B0B0B]'
                           : gf === 'HOLD'
-                            ? 'bg-[#EC5B82] text-[#0B0B0B] border-2 border-[#0B0B0B]'
-                            : 'bg-[#121214] text-[#FFD400] border-2 border-[#FFD400]'
-                        : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] border-[1.5px] border-[#0B0B0B]'
+                            ? 'bg-[#EC5B82] text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[2.5px_2.5px_0_#0B0B0B]'
+                            : 'bg-[#121214] text-[#FFD400] border-2 border-[#FFD400] shadow-[2.5px_2.5px_0_#0B0B0B]'
+                        : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[1.5px_1.5px_0_#0B0B0B]'
                     }`}
                   >
                     {gf === 'ALL' ? 'GATE: ALL' : `GATE: ${gf}`}
@@ -280,10 +280,10 @@ export function DraftsPage() {
                     key={btn.key}
                     type="button"
                     onClick={() => setTimeFilter(btn.key)}
-                    className={`font-cinema font-bold text-[13.5px] uppercase tracking-[0.04em] px-4 py-1.5 rounded-[6px] cursor-pointer transition-all ${
+                    className={`comic-menu-pill text-[11.5px] px-3.5 py-1.5 rounded-[6px] cursor-pointer ${
                       isActive
-                        ? 'bg-[#121214] text-[#FFD400] border-2 border-[#FFD400] ring-1 ring-[#0B0B0B]'
-                        : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] border-[1.5px] border-[#0B0B0B]'
+                        ? 'bg-[#121214] text-[#FFD400] border-2 border-[#FFD400] ring-1 ring-[#0B0B0B] shadow-[2.5px_2.5px_0_#0B0B0B]'
+                        : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[1.5px_1.5px_0_#0B0B0B]'
                     }`}
                   >
                     {btn.label}
@@ -364,10 +364,10 @@ export function DraftsPage() {
                 <div className="pt-1">
                   <Link
                     to="/app"
-                    className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-cinema font-bold text-[17px] uppercase tracking-[0.04em] px-8 py-3 rounded-[6px] border-2 border-[#0B0B0B] shadow-[5px_5px_0_#0B0B0B] brutal-press-sm"
+                    className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] comic-btn text-[14.5px] px-8 py-3 rounded-[7px] border-[#0B0B0B]"
                   >
                     <span>GO TO REVIEW STUDIO</span>
-                    <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                    <ArrowRight className="w-4 h-4 stroke-[2.7]" />
                   </Link>
                 </div>
               </div>
@@ -425,10 +425,10 @@ export function DraftsPage() {
                         </button>
                         <Link
                           to={`/app?draft=${encodeURIComponent(draft.id)}`}
-                          className="inline-flex items-center gap-1.5 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-cinema font-bold text-sm uppercase tracking-wider px-3.5 py-1.5 rounded-[5px] border-[1.5px] border-[#0B0B0B]"
+                          className="inline-flex items-center gap-1.5 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] comic-btn text-xs px-3.5 py-1.5 rounded-[6px] border-[#0B0B0B]"
                         >
                           <span>Open in Studio</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <ArrowRight className="w-3.5 h-3.5 stroke-[2.6]" />
                         </Link>
                       </div>
                     </div>

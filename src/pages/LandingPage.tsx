@@ -79,17 +79,17 @@ export function LandingPage() {
               <div className="flex flex-wrap items-center gap-4 mt-6">
                 <Link
                   to="/app"
-                  className="inline-flex items-center justify-center gap-3 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-sans font-extrabold type-body uppercase tracking-[0.02em] px-6 h-12 rounded-[6px] border-2 border-[#0B0B0B] glow-accent brutal-press-sm"
+                  className="inline-flex items-center justify-center gap-3 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] comic-btn text-[14.5px] sm:text-[15.5px] px-6 h-12 rounded-[7px] border-[#0B0B0B] glow-accent"
                 >
                   <span>OPEN REVIEW STUDIO</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                  <ArrowRight className="w-4 h-4 stroke-[2.7]" />
                 </Link>
 
                 <Link
                   to="/benchmarks"
-                  className="inline-flex items-center justify-center gap-2.5 brutal-glass-ivory glass-sheen hover:bg-[#FFFFFF]/95 text-[#0B0B0B] font-sans font-extrabold type-body uppercase tracking-[0.02em] px-6 h-12 rounded-[6px] brutal-press-sm"
+                  className="inline-flex items-center justify-center gap-2.5 brutal-glass-ivory glass-sheen hover:bg-[#FFFFFF]/95 text-[#0B0B0B] comic-btn text-[14.5px] sm:text-[15.5px] px-6 h-12 rounded-[7px]"
                 >
-                  <FlaskConical className="w-4 h-4 stroke-[2.4]" />
+                  <FlaskConical className="w-4 h-4 stroke-[2.6]" />
                   <span>RUN 50-TEST BENCH</span>
                 </Link>
               </div>
@@ -170,8 +170,8 @@ export function LandingPage() {
                     {/* Bottom Gate Pill + Open in Studio Button */}
                     <div className="pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-2 bg-[#EC6B88] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[6px] px-4 h-10 font-mono type-caption font-bold shadow-[3px_3px_0_#0B0B0B]">
-                          <CheckCircle2 className="w-4 h-4 stroke-[2.2] shrink-0" />
+                        <span className="inline-flex items-center gap-2 bg-[#EC6B88] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[6px] px-4 h-10 font-comic text-[11.5px] tracking-[0.03em] uppercase shadow-[3px_3px_0_#0B0B0B]">
+                          <CheckCircle2 className="w-4 h-4 stroke-[2.4] shrink-0" />
                           GATE: HOLD (6 BLOCKING)
                         </span>
                         <span
@@ -182,10 +182,10 @@ export function LandingPage() {
 
                       <Link
                         to="/app?preset=bakery-classic"
-                        className="inline-flex items-center gap-2 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-sans font-bold type-small px-5 h-10 rounded-[6px] border-2 border-[#0B0B0B] shadow-[4px_4px_0_#000000] brutal-press-sm"
+                        className="inline-flex items-center gap-2 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] comic-btn text-[12.5px] px-5 h-10 rounded-[6px] border-[#0B0B0B]"
                       >
-                        <span>Open in Studio</span>
-                        <ArrowRight className="w-4 h-4 stroke-[2.3]" />
+                        <span>OPEN IN STUDIO</span>
+                        <ArrowRight className="w-4 h-4 stroke-[2.6]" />
                       </Link>
                     </div>
                   </div>

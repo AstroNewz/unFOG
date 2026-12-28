@@ -19,9 +19,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES = {
-  sm: 'px-3 py-1.5 text-xs gap-1.5',
-  md: 'px-4 py-2.5 text-xs sm:text-sm gap-2',
-  lg: 'px-6 py-3.5 text-xs sm:text-sm gap-2.5',
+  sm: 'px-3.5 py-1.5 text-[11.5px] sm:text-xs gap-1.5 rounded-[6px]',
+  md: 'px-4.5 py-2.5 text-xs sm:text-[13.5px] gap-2 rounded-[7px]',
+  lg: 'px-6 py-3.5 text-[13.5px] sm:text-[15px] gap-2.5 rounded-[8px]',
 };
 
 export function BrutalButton({
@@ -35,7 +35,7 @@ export function BrutalButton({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center font-mono font-bold uppercase tracking-wider border-2 brutal-shadow-sm brutal-press-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center comic-btn cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
       {children}

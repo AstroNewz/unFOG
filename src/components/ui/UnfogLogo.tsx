@@ -50,11 +50,21 @@ export function UnfogLogo({ size = 'md', className = '' }: UnfogLogoProps) {
     >
       <span
         className={`font-un inline-block -skew-x-[11deg] origin-bottom-left ${unCls} tracking-[-0.01em] text-[#FFFFFF] pr-[2px]`}
+        style={{
+          WebkitTextStroke: '1.2px #0B0B0B',
+          paintOrder: 'stroke fill',
+          textShadow: '2.5px 2.5px 0px #0B0B0B',
+        }}
       >
         Un
       </span>
       <span
         className={`font-fog inline-block -skew-x-[11deg] origin-bottom-left ${fogCls} tracking-[-0.03em] text-[#FFD400]`}
+        style={{
+          WebkitTextStroke: '1.4px #0B0B0B',
+          paintOrder: 'stroke fill',
+          textShadow: '3px 3px 0px #0B0B0B',
+        }}
       >
         FOG
       </span>

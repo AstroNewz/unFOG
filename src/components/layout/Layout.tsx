@@ -86,24 +86,24 @@ export function Layout({ children }: { children: ReactNode }) {
             </span>
           </Link>
 
-          {/* Center Navigation Links — Crisp Neo-Brutalist Active Pill Inside Frosted Glass */}
-          <nav className="hidden lg:flex items-center gap-2 xl:gap-3" aria-label="Primary Navigation">
+          {/* Center Navigation Links — Bold Comic-Brutalist Menu Pills */}
+          <nav className="hidden lg:flex items-center gap-2 xl:gap-2.5" aria-label="Primary Navigation">
             {NAV_LINKS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `font-cinema font-bold text-[15.5px] uppercase tracking-[0.04em] px-4 h-9 rounded-[6px] transition-all inline-flex items-center gap-2 ${
+                  `comic-menu-pill text-[13px] xl:text-[13.5px] px-3.5 h-9 rounded-[6px] inline-flex items-center gap-2 ${
                     isActive
-                      ? 'bg-[#FFD400] text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
-                      : 'ink-1 hover:text-[#FFD400] hover:bg-white/8 border-2 border-transparent'
+                      ? 'bg-[#FFD400] text-[#0B0B0B] border-[2.5px] border-[#0B0B0B] shadow-[3.5px_3.5px_0_#0B0B0B] -rotate-[1deg]'
+                      : 'ink-1 comic-ink-light hover:text-[#FFD400] hover:bg-white/10 border-2 border-transparent'
                   }`
                 }
               >
                 {item.label}
                 {item.to === '/drafts' && draftCount > 0 ? (
-                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 font-mono text-[10px] rounded-[3px] bg-[#FFD400] text-[#0B0B0B] border border-[#0B0B0B]">
+                  <span className="inline-flex items-center justify-center min-w-[19px] h-[19px] px-1 font-comic text-[10px] rounded-[4px] bg-[#FFD400] text-[#0B0B0B] border-[1.5px] border-[#0B0B0B] shadow-none">
                     {draftCount}
                   </span>
                 ) : null}
@@ -111,23 +111,23 @@ export function Layout({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          {/* Right CTA: Solid Brutal Border + Frosted Glass Fill */}
+          {/* Right CTA: Bold Comic Action Button */}
           <div className="flex items-center gap-2">
             <Link
               to="/app"
-              className="hidden sm:inline-flex items-center gap-2 font-cinema font-bold text-[15px] uppercase tracking-[0.06em] glass-1 text-[#FFD400] hover:bg-[#FFD400] hover:text-[#0B0B0B] px-5 h-10 border-2 border-[#FFD400] rounded-[6px] shadow-[3px_3px_0_#0B0B0B] transition-all brutal-press-sm"
+              className="hidden sm:inline-flex items-center gap-2 comic-btn text-[13px] glass-1 text-[#FFD400] comic-ink-light hover:bg-[#FFD400] hover:text-[#0B0B0B] hover:[text-shadow:none] px-4.5 h-10 border-[#FFD400] hover:border-[#0B0B0B] rounded-[7px]"
             >
               REVIEW BRIEF
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4 stroke-[2.6]" />
             </Link>
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden w-10 h-10 inline-flex items-center justify-center glass-2 text-[#FFD400] border-2 border-[#FFD400] rounded-[6px] cursor-pointer"
+              className="lg:hidden w-10 h-10 inline-flex items-center justify-center comic-btn glass-2 text-[#FFD400] border-[#FFD400] rounded-[6px] cursor-pointer"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
             >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileOpen ? <X className="w-5 h-5 stroke-[2.6]" /> : <Menu className="w-5 h-5 stroke-[2.6]" />}
             </button>
           </div>
         </div>
@@ -135,23 +135,23 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* Mobile Drawer */}
         {mobileOpen ? (
           <div className="lg:hidden border-t-2 border-[#0B0B0B] glass-3 gutter-8 py-4">
-            <nav className="flex flex-col gap-2" aria-label="Mobile Navigation">
+            <nav className="flex flex-col gap-2.5" aria-label="Mobile Navigation">
               {NAV_LINKS.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `font-mono type-small font-bold uppercase tracking-wider px-4 h-12 rounded-[6px] border-2 flex items-center justify-between ${
+                    `comic-menu-pill text-[14px] px-4 h-12 rounded-[7px] border-[2.5px] flex items-center justify-between ${
                       isActive
-                        ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
-                        : 'glass-1 ink-1 border-white/20'
+                        ? 'bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B] shadow-[4px_4px_0_#0B0B0B]'
+                        : 'glass-1 ink-1 comic-ink-light border-white/25'
                     }`
                   }
                 >
                   <span>{item.label}</span>
                   {item.to === '/drafts' && draftCount > 0 ? (
-                    <span className="bg-[#0B0B0B] text-[#FFD400] px-2 py-0.5 text-xs rounded-[3px]">
+                    <span className="bg-[#0B0B0B] text-[#FFD400] font-comic px-2 py-0.5 text-xs rounded-[4px] border border-[#FFD400]">
                       {draftCount}
                     </span>
                   ) : null}
@@ -159,10 +159,10 @@ export function Layout({ children }: { children: ReactNode }) {
               ))}
               <Link
                 to="/app"
-                className="mt-2 font-mono type-small font-bold uppercase tracking-wider px-4 h-12 bg-[#FFD400] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[6px] flex items-center justify-center gap-2 glow-accent"
+                className="mt-1.5 comic-btn text-[14px] px-4 h-12 bg-[#FFD400] text-[#0B0B0B] border-[#0B0B0B] rounded-[7px] flex items-center justify-center gap-2 glow-accent"
               >
                 OPEN REVIEW STUDIO
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 stroke-[2.6]" />
               </Link>
             </nav>
           </div>
@@ -177,15 +177,21 @@ export function Layout({ children }: { children: ReactNode }) {
         <footer className="relative z-10 glass-3 border-x-0 border-b-0 border-t-2 border-[#0B0B0B] ink-2 shrink-0">
           <div className="max-w-[1440px] mx-auto gutter-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono type-caption normal-case">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="ink-1 font-bold">UnFOG</span>
+              <span className="font-comic uppercase tracking-wider ink-1">UnFOG</span>
               <span>·</span>
               <span>Team ⟨Bra|Ket⟩ (Ishan Narayan Shukla + Sanu Mishra)</span>
               <span className="hidden md:inline">·</span>
-              <span className="hidden md:inline ink-accent font-bold">NO RECEIPT, NO FACT.</span>
+              <span className="hidden md:inline font-comic uppercase tracking-wider ink-accent">
+                NO RECEIPT, NO FACT.
+              </span>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4 font-comic text-[11.5px] uppercase tracking-[0.04em]">
               {NAV_LINKS.map((item) => (
-                <Link key={item.to} to={item.to} className="hover:text-[#FFD400] transition-colors">
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="ink-1 comic-ink-light hover:text-[#FFD400] transition-colors"
+                >
                   {item.label}
                 </Link>
               ))}
@@ -193,7 +199,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 href="https://github.com/Sanumishra05/unFOG"
                 target="_blank"
                 rel="noreferrer"
-                className="ink-accent font-bold hover:underline"
+                className="ink-accent comic-ink-light hover:underline"
               >
                 GitHub ↗
               </a>

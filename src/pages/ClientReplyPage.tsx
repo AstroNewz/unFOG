@@ -171,12 +171,12 @@ export function ClientReplyPage() {
               </div>
 
               {/* Language Toggle */}
-              <div className="flex items-center gap-1.5 bg-[#161619] p-1 rounded-[6px] border border-[#0B0B0B]">
+              <div className="flex items-center gap-1.5 bg-[#161619] p-1 rounded-[7px] border-2 border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]">
                 <Languages className="w-4 h-4 text-[#FFD400] ml-1.5" />
                 <button
                   type="button"
                   onClick={() => setTone('en')}
-                  className={`font-mono text-xs font-bold px-2.5 py-1 rounded-[4px] cursor-pointer ${
+                  className={`comic-menu-pill text-[11px] px-2.5 py-1 rounded-[5px] cursor-pointer ${
                     tone === 'en' ? 'bg-[#FFD400] text-[#0B0B0B]' : 'text-[#ECECEF]'
                   }`}
                 >
@@ -185,7 +185,7 @@ export function ClientReplyPage() {
                 <button
                   type="button"
                   onClick={() => setTone('hinglish')}
-                  className={`font-mono text-xs font-bold px-2.5 py-1 rounded-[4px] cursor-pointer ${
+                  className={`comic-menu-pill text-[11px] px-2.5 py-1 rounded-[5px] cursor-pointer ${
                     tone === 'hinglish' ? 'bg-[#3CD07A] text-[#0B0B0B]' : 'text-[#ECECEF]'
                   }`}
                 >
@@ -219,9 +219,9 @@ export function ClientReplyPage() {
                         }
                         setSelections(next);
                       }}
-                      className="inline-flex items-center gap-1 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] px-2.5 py-0.5 rounded-[4px] border border-[#0B0B0B] cursor-pointer text-[11px]"
+                      className="inline-flex items-center gap-1 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] comic-btn px-3 py-1 rounded-[5px] border-[#0B0B0B] cursor-pointer text-[10.5px]"
                     >
-                      <Sparkles className="w-3 h-3" />
+                      <Sparkles className="w-3 h-3 stroke-[2.5]" />
                       Quick-Fill All (Option A)
                     </button>
                   ) : null}
@@ -309,7 +309,7 @@ export function ClientReplyPage() {
                         }`}
                       >
                         <span
-                          className={`inline-flex items-center justify-center w-7 h-7 rounded-[5px] font-mono text-xs font-extrabold shrink-0 border ${
+                          className={`inline-flex items-center justify-center w-7 h-7 rounded-[5px] font-comic text-xs shrink-0 border-2 ${
                             isPicked
                               ? 'bg-[#0B0B0B] text-[#FFD400] border-[#0B0B0B]'
                               : 'bg-[#222228] text-[#FFD400] border-[#3F3F46]'
@@ -446,9 +446,9 @@ export function ClientReplyPage() {
                     href={`https://wa.me/?text=${encodeURIComponent(generatedReceipt.receiptMessage)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 bg-[#3CD07A] hover:brightness-105 text-[#0B0B0B] font-mono text-xs font-bold uppercase px-4 py-2.5 border-2 border-[#0B0B0B] shadow-[4px_4px_0_#000000] brutal-press-sm"
+                    className="inline-flex items-center gap-2 bg-[#3CD07A] hover:brightness-105 text-[#0B0B0B] comic-btn text-xs sm:text-[13px] px-4.5 py-2.5 rounded-[7px] border-[#0B0B0B]"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <Send className="w-3.5 h-3.5 stroke-[2.5]" />
                     Send via WhatsApp
                   </a>
 
@@ -469,9 +469,9 @@ export function ClientReplyPage() {
 
                   <Link
                     to={generatedReceipt.studioCollapsePath}
-                    className="inline-flex items-center gap-2 bg-[#161619] hover:bg-[#27272A] text-[#FFD400] font-mono text-xs font-bold uppercase px-4 py-2.5 border-2 border-[#0B0B0B] shadow-[4px_4px_0_#000000] brutal-press-sm"
+                    className="inline-flex items-center gap-2 bg-[#161619] hover:bg-[#27272A] text-[#FFD400] comic-btn text-xs sm:text-[13px] px-4.5 py-2.5 rounded-[7px] border-[#0B0B0B]"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 stroke-[2.5]" />
                     1-Click Collapse in Studio &rarr;
                   </Link>
                 </div>

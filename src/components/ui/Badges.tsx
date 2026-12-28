@@ -8,7 +8,7 @@ export function LabelBadge({ label, className = '' }: { label: ReviewLabel; clas
   };
   return (
     <span
-      className={`inline-flex items-center font-mono text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 border border-[#0B0B0B] ${styles[label]} ${className}`}
+      className={`inline-flex items-center font-comic text-[10.5px] uppercase tracking-[0.04em] px-2 py-0.5 rounded-[4px] border-[1.5px] border-[#0B0B0B] shadow-[1.5px_1.5px_0_#0B0B0B] ${styles[label]} ${className}`}
     >
       {label}
     </span>
@@ -34,7 +34,7 @@ export function GateBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-2 font-mono font-bold uppercase tracking-wider border-2 border-[#0B0B0B] ${
+      className={`inline-flex items-center gap-2 font-comic uppercase tracking-[0.035em] rounded-[5px] border-2 border-[#0B0B0B] shadow-[2.5px_2.5px_0_#0B0B0B] ${
         isGo ? 'bg-[#20E879] text-[#0B0B0B]' : 'bg-[#F04F8D] text-[#0B0B0B]'
       } ${sizing}`}
     >

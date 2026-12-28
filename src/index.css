@@ -3,6 +3,7 @@
 @theme {
   --font-un: "Anton", "Barlow Condensed", Impact, sans-serif;
   --font-fog: "Russo One", "Montserrat", system-ui, sans-serif;
+  --font-comic: "Russo One", "Montserrat", "Barlow Condensed", system-ui, sans-serif;
   --font-banner: "Montserrat", "Inter", system-ui, sans-serif;
   --font-poster: "Russo One", "Montserrat", system-ui, sans-serif;
   --font-cinema: "Barlow Condensed", "Anton", system-ui, sans-serif;
@@ -124,6 +125,63 @@
 .brutal-press-sm:active:not(:disabled) {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0px #000000;
+}
+
+/* =====================================================================
+   COMIC-BRUTALIST MENU & BUTTON TYPOGRAPHY
+   Chunky comic-book block letterforms + crisp ink borders + pop physics
+   ===================================================================== */
+.comic-type {
+  font-family: var(--font-comic);
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.comic-ink-light {
+  text-shadow: 1.5px 1.5px 0px #0B0B0B;
+}
+
+.comic-btn {
+  font-family: var(--font-comic);
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  border-width: 2.5px;
+  box-shadow: 4px 4px 0px #0B0B0B;
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+  will-change: transform;
+}
+
+.comic-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px) rotate(-0.35deg);
+  box-shadow: 6px 6px 0px #0B0B0B;
+}
+
+.comic-btn:active:not(:disabled) {
+  transform: translate(2px, 2px) rotate(0deg);
+  box-shadow: 1px 1px 0px #0B0B0B;
+}
+
+.comic-menu-pill {
+  font-family: var(--font-comic);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition:
+    transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 130ms ease,
+    color 130ms ease;
+}
+
+.comic-menu-pill:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
 }
 
 /* Signature Hazard Stripes */

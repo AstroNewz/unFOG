@@ -327,10 +327,10 @@ export function HowItWorksPage() {
                           key={key}
                           type="button"
                           onClick={() => handleSelectPreset(key)}
-                          className={`font-mono text-xs font-bold px-3 py-1 rounded-[4px] border-[1.5px] border-[#0B0B0B] cursor-pointer transition-all ${
+                          className={`comic-menu-pill text-[11px] px-3 py-1.5 rounded-[5px] border-2 border-[#0B0B0B] cursor-pointer ${
                             isActive
-                              ? 'bg-[#FFD400] text-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
-                              : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B]'
+                              ? 'bg-[#FFD400] text-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
+                              : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] shadow-[1.5px_1.5px_0_#0B0B0B]'
                           }`}
                         >
                           {SANDBOX_PRESETS[key].label}
@@ -400,7 +400,7 @@ export function HowItWorksPage() {
                             block: 'nearest',
                           })
                         }
-                        className="w-full inline-flex items-center justify-center gap-1 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-cinema font-bold text-[13.5px] uppercase tracking-[0.05em] px-2.5 py-1.5 rounded-[5px] border-2 border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B] cursor-pointer brutal-press-sm"
+                        className="w-full inline-flex items-center justify-center gap-1 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] comic-btn text-[12px] px-2.5 py-1.5 rounded-[6px] border-[#0B0B0B] cursor-pointer"
                       >
                         <span>AUDIT</span>
                         <span>&darr;</span>
@@ -435,10 +435,10 @@ export function HowItWorksPage() {
                     </div>
                     <Link
                       to={`/app?text=${encodeURIComponent(sandboxSource)}`}
-                      className="inline-flex items-center gap-1 font-bold underline hover:opacity-80 text-[#0B0B0B]"
+                      className="inline-flex items-center gap-1 font-comic text-[11px] uppercase tracking-[0.03em] bg-[#FFFFFF] hover:bg-[#0B0B0B] hover:text-[#FFD400] text-[#0B0B0B] px-2.5 py-1 rounded-[5px] border-[1.5px] border-[#0B0B0B] shadow-[1.5px_1.5px_0_#0B0B0B] transition-colors"
                     >
                       <span>Open in Studio</span>
-                      <ArrowRight className="w-3 h-3" />
+                      <ArrowRight className="w-3 h-3 stroke-[2.5]" />
                     </Link>
                   </div>
                 </div>
@@ -559,10 +559,10 @@ export function HowItWorksPage() {
                     key={lang}
                     type="button"
                     onClick={() => setLexLang(lang)}
-                    className={`font-mono text-xs font-bold uppercase px-3 py-2 rounded-[5px] border-2 border-[#0B0B0B] cursor-pointer ${
+                    className={`comic-menu-pill text-xs px-3.5 py-2 rounded-[6px] border-2 border-[#0B0B0B] cursor-pointer ${
                       lexLang === lang
-                        ? 'bg-[#FFD400] text-[#0B0B0B]'
-                        : 'bg-[#161619] text-[#ECECEF]'
+                        ? 'bg-[#FFD400] text-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B]'
+                        : 'bg-[#161619] text-[#ECECEF] shadow-[2px_2px_0_#0B0B0B]'
                     }`}
                   >
                     {lang === 'hindi' ? 'हिंदी' : lang}
@@ -634,10 +634,10 @@ export function HowItWorksPage() {
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       aria-expanded={isOpen}
-                      className={`w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-display font-bold text-base sm:text-lg cursor-pointer transition-colors ${
+                      className={`w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-comic text-sm sm:text-base tracking-[0.025em] cursor-pointer transition-colors ${
                         isOpen
                           ? 'bg-[#FFD400] text-[#0B0B0B] border-b-2 border-[#0B0B0B]'
-                          : 'bg-[#161619] text-[#FFFFFF] hover:bg-[#222227]'
+                          : 'bg-[#161619] text-[#FFFFFF] comic-ink-light hover:bg-[#222227]'
                       }`}
                     >
                       <span>{item.q}</span>

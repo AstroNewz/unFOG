@@ -225,7 +225,7 @@ export function BenchmarksPage() {
                 type="button"
                 onClick={handleRerun}
                 disabled={isRerunning}
-                className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] disabled:opacity-60 text-[#0B0B0B] font-cinema font-bold text-[16px] uppercase tracking-[0.04em] px-6 h-12 rounded-[6px] border-2 border-[#0B0B0B] shadow-[6px_6px_0_#0B0B0B] glow-accent cursor-pointer shrink-0 brutal-press-sm"
+                className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] disabled:opacity-60 text-[#0B0B0B] comic-btn text-[14px] px-6 h-12 rounded-[7px] border-[#0B0B0B] glow-accent cursor-pointer shrink-0"
               >
                 <Play className="w-4 h-4 fill-[#0B0B0B] stroke-[#0B0B0B]" />
                 <span>{isRerunning ? 'RUNNING 50 TESTS...' : 'RE-RUN 50 TESTS LIVE'}</span>
@@ -342,10 +342,10 @@ export function BenchmarksPage() {
                         key={btn.key}
                         type="button"
                         onClick={() => setCatFilter(btn.key)}
-                        className={`font-mono text-xs font-bold px-3 py-1.5 rounded-[6px] cursor-pointer transition-all ${
+                        className={`comic-menu-pill text-[11.5px] px-3.5 py-1.5 rounded-[6px] cursor-pointer ${
                           isActive
-                            ? 'bg-[#121214] text-[#FFFFFF] border-2 border-[#FFD400] ring-1 ring-[#0B0B0B]'
-                            : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] border-[1.5px] border-[#0B0B0B]'
+                            ? 'bg-[#121214] text-[#FFD400] border-2 border-[#FFD400] ring-1 ring-[#0B0B0B] shadow-[2.5px_2.5px_0_#0B0B0B]'
+                            : 'bg-[#FFFFFF] hover:bg-[#FFD400]/35 text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[1.5px_1.5px_0_#0B0B0B]'
                         }`}
                       >
                         {btn.label}
@@ -372,7 +372,7 @@ export function BenchmarksPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#161619] text-[#ECECEF] font-cinema font-bold text-[13.5px] uppercase tracking-[0.06em]">
+                      <tr className="bg-[#161619] text-[#ECECEF] font-comic text-[12px] uppercase tracking-[0.05em]">
                         <th className="py-3 px-4 border-b-2 border-[#0B0B0B] w-[72px]">ID</th>
                         <th className="py-3 px-4 border-b-2 border-[#0B0B0B]">
                           SCENARIO &amp; MESSAGE
@@ -475,7 +475,7 @@ export function BenchmarksPage() {
                             <td className="py-3.5 px-4 whitespace-nowrap align-middle text-right">
                               <Link
                                 to={`/app?case=${encodeURIComponent(row.testCase.id)}`}
-                                className="inline-flex items-center gap-1.5 font-sans text-xs font-bold px-3.5 py-1.5 bg-[#F6D2D8] hover:bg-[#FFD400] text-[#0B0B0B] rounded-[6px] border-[1.5px] border-[#0B0B0B] transition-colors"
+                                className="inline-flex items-center gap-1.5 comic-btn text-[11px] px-3.5 py-1.5 bg-[#F6D2D8] hover:bg-[#FFD400] text-[#0B0B0B] rounded-[6px] border-[#0B0B0B]"
                               >
                                 <span>View Details</span>
                                 <span>&rarr;</span>
