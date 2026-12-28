@@ -22,6 +22,9 @@ const DraftsPage = lazy(() =>
 const AboutPage = lazy(() =>
   import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage }))
 );
+const ClientReplyPage = lazy(() =>
+  import('@/pages/ClientReplyPage').then((m) => ({ default: m.ClientReplyPage }))
+);
 
 const ROUTE_META: Record<string, { title: string; description: string }> = {
   '/': {
@@ -40,9 +43,14 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
       'Inspect UnFOG’s 4-stage pipeline, test the deterministic Receipt Verifier live in a sandbox, and search the English + Hinglish vague-word lexicon.',
   },
   '/benchmarks': {
-    title: '30-Request Reliability Bench — UnFOG',
+    title: '50-Request Reliability Bench — UnFOG',
     description:
-      'Run UnFOG’s 30-request Vitest reliability corpus live in your browser to verify 0 unsupported Confirmed items, Hinglish detection, and PII redaction.',
+      'Run UnFOG’s 50-request adversarial Vitest reliability corpus live in your browser across English, Hinglish, Devanagari Hindi, multi-turn contradictions, PII redaction, and prompt-injection defense.',
+  },
+  '/reply': {
+    title: 'Client Scope Confirmation — UnFOG',
+    description:
+      'Zero-account, zero-database interactive client answer form signed via URL hash for 1-click deterministic Brief v2 collapse.',
   },
   '/drafts': {
     title: 'Local Drafts Vault — UnFOG',
@@ -221,7 +229,7 @@ function NotFoundPage() {
               How It Works
             </Link>
             <Link to="/benchmarks" className="hover:underline">
-              30-Test Bench
+              50-Test Bench
             </Link>
             <Link to="/drafts" className="hover:underline">
               Drafts
@@ -264,6 +272,7 @@ function AnimatedRoutes() {
             <Route path="/benchmarks" element={<BenchmarksPage />} />
             <Route path="/drafts" element={<DraftsPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/reply" element={<ClientReplyPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>

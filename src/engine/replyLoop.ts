@@ -1,6 +1,10 @@
 import { buildCollapseQuestions, compileBrief } from './compiler';
 import { extractWithRules } from './rulesExtractor';
 import { scanRequest } from './scanner';
+import {
+  verifySignedClientReplyReceipt,
+  type SignedClientReplyPayload,
+} from './shareLink';
 import type {
   BriefReview,
   ReplyDiff,
@@ -37,20 +41,200 @@ function parseOptionSelections(replyText: string): OptionSelection[] {
 }
 
 /**
- * Improvement 1: REPLY LOOP (v1 -> v2 + Diff)
+ * Deterministically collapses open MISSING / UNCLEAR / Contradiction items directly
+ * from a verified `SignedClientReplyPayload` (`ufr1.<payload>.<sig>`).
+ * Guarantees 100% slot collapse accuracy with zero regex ambiguity.
+ */
+export function applyVerifiedSignedReply(
+  review: BriefReview,
+  signedPayload: SignedClientReplyPayload,
+  signatureHex: string,
+  rawTokenText?: string
+): { updatedReview: BriefReview; diff: ReplyDiff } {
+  const nextVersion = review.version + 1;
+  const previousGate = review.gate;
+
+  const updatedItems: VerifiedReviewItem[] = review.items.map((item) => ({ ...item }));
+  const resolved: ReplyDiffEntry[] = [];
+  const newlyConfirmed: VerifiedReviewItem[] = [];
+  const resolvedItemIds = new Set<string>();
+
+  for (const ans of signedPayload.answers) {
+    const receiptQuote = ans.exactValue
+      ? `Q${ans.number}${ans.choice}: ${ans.chosenLabel} (${ans.exactValue}) [sig:${signatureHex.slice(0, 8)}]`
+      : `Q${ans.number}${ans.choice}: ${ans.chosenLabel} [sig:${signatureHex.slice(0, 8)}]`;
+
+    const summaryText = ans.exactValue
+      ? `${ans.chosenLabel} — Exact confirmed value: ${ans.exactValue}.`
+      : `${ans.chosenLabel} (confirmed via signed client link).`;
+
+    let matchedAny = false;
+    for (const item of updatedItems) {
+      const matchesTarget =
+        item.id === ans.itemId ||
+        (ans.slotId && item.slotId === ans.slotId) ||
+        (item.category === ans.category && (item.label === 'MISSING' || item.label === 'UNCLEAR'));
+
+      if (
+        matchesTarget &&
+        (item.label === 'MISSING' || item.label === 'UNCLEAR') &&
+        !resolvedItemIds.has(item.id)
+      ) {
+        const prevLabel = item.label;
+        item.label = 'CONFIRMED';
+        item.summary = summaryText;
+        item.blocking = false;
+        item.isContradiction = false;
+        item.competingQuote = null;
+        item.source = 'reply';
+        item.verified = true;
+        item.demoted = false;
+        item.fromReply = true;
+        item.replyQuote = receiptQuote;
+        item.originVersion = nextVersion;
+
+        resolvedItemIds.add(item.id);
+        matchedAny = true;
+        resolved.push({
+          itemId: item.id,
+          title: item.title,
+          category: item.category,
+          previousLabel: prevLabel,
+          newLabel: 'CONFIRMED',
+          replyQuote: receiptQuote,
+          matchedQuestion: `Signed Link Q${ans.number} -> Option ${ans.choice}`,
+        });
+      }
+    }
+
+    if (!matchedAny) {
+      const newItem: VerifiedReviewItem = {
+        id: `signed-reply-v${nextVersion}-${ans.number}`,
+        label: 'CONFIRMED',
+        category: ans.category,
+        slotId: ans.slotId,
+        title: `Client Confirmed Q${ans.number}`,
+        summary: summaryText,
+        quote: null,
+        receiptSpan: null,
+        vagueTerm: null,
+        blocking: false,
+        source: 'reply',
+        verified: true,
+        demoted: false,
+        originVersion: nextVersion,
+        fromReply: true,
+        replyQuote: receiptQuote,
+      };
+      updatedItems.push(newItem);
+      newlyConfirmed.push(newItem);
+    }
+  }
+
+  // Also apply any free-text clientNote via rules if present
+  if (signedPayload.clientNote) {
+    const noteScan = scanRequest(signedPayload.clientNote, review.piiMaskEnabled);
+    const noteExtracted = extractWithRules(noteScan.maskedText, noteScan, review.pack).filter(
+      (r) => r.label === 'CONFIRMED' && r.quote
+    );
+    for (const ex of noteExtracted) {
+      const span = findExactReceiptSpan(ex.quote, noteScan.maskedText);
+      if (!span) continue;
+      const verifiedQuote = noteScan.maskedText.slice(span.start, span.end);
+      const openTargets = updatedItems.filter(
+        (i) =>
+          (i.label === 'MISSING' || i.label === 'UNCLEAR') &&
+          !resolvedItemIds.has(i.id) &&
+          i.category === ex.category
+      );
+      for (const target of openTargets) {
+        const prevLabel = target.label;
+        target.label = 'CONFIRMED';
+        target.summary = ex.summary;
+        target.blocking = false;
+        target.isContradiction = false;
+        target.source = 'reply';
+        target.verified = true;
+        target.demoted = false;
+        target.fromReply = true;
+        target.replyQuote = verifiedQuote;
+        target.originVersion = nextVersion;
+        resolvedItemIds.add(target.id);
+        resolved.push({
+          itemId: target.id,
+          title: target.title,
+          category: target.category,
+          previousLabel: prevLabel,
+          newLabel: 'CONFIRMED',
+          replyQuote: verifiedQuote,
+        });
+      }
+    }
+  }
+
+  const newGate = computeGoHoldGate(updatedItems);
+  const updatedBrief = compileBrief(review.title, nextVersion, updatedItems, newGate);
+  const updatedQuestions = buildCollapseQuestions(updatedItems, review.pack);
+
+  const summaryReplyDisplay =
+    rawTokenText?.trim() ||
+    signedPayload.answers
+      .map((a) => `Q${a.number}${a.choice}: ${a.chosenLabel}${a.exactValue ? ` (${a.exactValue})` : ''}`)
+      .join(' · ');
+
+  const diff: ReplyDiff = {
+    fromVersion: review.version,
+    toVersion: nextVersion,
+    replyText: summaryReplyDisplay,
+    maskedReplyText: summaryReplyDisplay,
+    resolved,
+    newlyConfirmed,
+    stillBlockingCount: newGate.blockingCount,
+    previousGate,
+    newGate,
+    appliedAt: new Date().toISOString(),
+    viaSignedLink: true,
+  };
+
+  const updatedReview: BriefReview = {
+    ...review,
+    version: nextVersion,
+    updatedAt: new Date().toISOString(),
+    items: updatedItems,
+    gate: newGate,
+    brief: updatedBrief,
+    questions: updatedQuestions,
+    replyHistory: [diff, ...review.replyHistory],
+  };
+
+  return { updatedReview, diff };
+}
+
+/**
+ * REPLY LOOP (v1 -> v2 + Diff) — Supports BOTH:
+ * 1. Signed Client Answer Link tokens/receipts (`ufr1.<payload>.<sig>`) for 100% deterministic 1-click collapse.
+ * 2. Compact A/B/C option replies ("1A, 2B") + free-text English / Hinglish / Devanagari Hindi answers.
  *
- * Pastes the client's reply back into UnFOG:
- * 1. Masks PII in the client reply locally in browser.
- * 2. Matches both compact A/B/C option replies (against current Collapse Questions)
- *    AND free-text English/Hinglish answers via the deterministic scanner & extractor.
- * 3. Moves matched MISSING / UNCLEAR items -> CONFIRMED with the exact verified
- *    client reply snippet as the quote!
- * 4. Recomputes the Go/Hold gate, Brief v(N+1), and a structured v1->v2 Diff.
+ *Note: If a tampered `ufr1.` signed token is pasted, throws an explicit integrity error rather than accepting forged data.
  */
 export function applyClientReply(
   review: BriefReview,
   rawReplyText: string
 ): { updatedReview: BriefReview; diff: ReplyDiff } {
+  // Priority 0: Check for Stateless Signed Client Reply Receipt (`ufr1.<payload>.<sig>`)
+  const signedCheck = verifySignedClientReplyReceipt(rawReplyText);
+  if (signedCheck.ok) {
+    return applyVerifiedSignedReply(
+      review,
+      signedCheck.payload,
+      signedCheck.signature,
+      rawReplyText
+    );
+  }
+  if (signedCheck.hasTokenAttempt) {
+    throw new Error(signedCheck.error);
+  }
+
   const replyScan = scanRequest(rawReplyText, review.piiMaskEnabled);
   const activeReply = replyScan.maskedText;
   const nextVersion = review.version + 1;
@@ -69,23 +253,27 @@ export function applyClientReply(
     const chosenOpt = question.options.find((o) => o.key === sel.optionKey);
     if (!chosenOpt) continue;
 
-    // Resolve the question's target item AND any sibling UNCLEAR/MISSING items in the same category/slot
     for (const item of updatedItems) {
       const matchesTarget =
         item.id === question.itemId ||
         (question.slotId && item.slotId === question.slotId) ||
-        (item.category === question.category && (item.label === 'MISSING' || item.label === 'UNCLEAR'));
+        (item.category === question.category &&
+          (item.label === 'MISSING' || item.label === 'UNCLEAR'));
 
-      if (matchesTarget && (item.label === 'MISSING' || item.label === 'UNCLEAR') && !resolvedItemIds.has(item.id)) {
+      if (
+        matchesTarget &&
+        (item.label === 'MISSING' || item.label === 'UNCLEAR') &&
+        !resolvedItemIds.has(item.id)
+      ) {
         const span = findExactReceiptSpan(sel.rawMatch, activeReply);
-        const replyQuote = span
-          ? activeReply.slice(span.start, span.end)
-          : sel.rawMatch;
+        const replyQuote = span ? activeReply.slice(span.start, span.end) : sel.rawMatch;
 
         const prevLabel = item.label;
         item.label = 'CONFIRMED';
         item.summary = `${chosenOpt.label} (collapsed via client reply "${replyQuote}").`;
         item.blocking = false;
+        item.isContradiction = false;
+        item.competingQuote = null;
         item.source = 'reply';
         item.verified = true;
         item.demoted = false;
@@ -107,17 +295,16 @@ export function applyClientReply(
     }
   }
 
-  // Step B: Collapse via natural-language / Hinglish extracted facts from reply text
+  // Step B: Collapse via natural-language English / Hinglish / Devanagari Hindi facts from reply text
   const replyRawItems = extractWithRules(activeReply, replyScan, review.pack).filter(
     (r) => r.label === 'CONFIRMED' && r.quote
   );
 
   for (const extracted of replyRawItems) {
     const span = findExactReceiptSpan(extracted.quote, activeReply);
-    if (!span) continue; // Strict NO RECEIPT, NO FACT even on replies!
+    if (!span) continue;
     const verifiedQuote = activeReply.slice(span.start, span.end);
 
-    // Find open MISSING or UNCLEAR items in the same slot or category
     const matchingOpen = updatedItems.filter(
       (i) =>
         (i.label === 'MISSING' || i.label === 'UNCLEAR') &&
@@ -132,6 +319,8 @@ export function applyClientReply(
         target.label = 'CONFIRMED';
         target.summary = extracted.summary;
         target.blocking = false;
+        target.isContradiction = false;
+        target.competingQuote = null;
         target.source = 'reply';
         target.verified = true;
         target.demoted = false;
@@ -150,7 +339,6 @@ export function applyClientReply(
         });
       }
     } else {
-      // Check if it's a genuinely new confirmed detail not already present
       const duplicate = updatedItems.some(
         (i) =>
           i.label === 'CONFIRMED' &&
@@ -183,7 +371,7 @@ export function applyClientReply(
     }
   }
 
-  // Step C: Also check explicit short natural replies for style/signoff/copy keywords
+  // Step C: Short natural replies for style/signoff/copy keywords (EN + Hinglish + Devanagari)
   const quickFallbackResolvers: {
     category: VerifiedReviewItem['category'];
     regex: RegExp;
@@ -191,17 +379,20 @@ export function applyClientReply(
   }[] = [
     {
       category: 'design',
-      regex: /\b(?:minimal(?:\s+clean)?|clean\s+(?:and\s+)?minimal|bold\s+and\s+colourful|warm\s+photo|apple\s+style|classic\s+look|reference\s+link|no\s+brand\s+kit)\b/i,
+      regex:
+        /\b(?:minimal(?:\s+clean)?|clean\s+(?:and\s+)?minimal|bold\s+and\s+colourful|warm\s+photo|apple\s+style|classic\s+look|reference\s+link|no\s+brand\s+kit)\b|(?:मिनिमल\s+और\s+क्लीन|क्लीन\s+लुक)/iu,
       summaryPrefix: 'Visual style confirmed by client',
     },
     {
       category: 'responsibilities',
-      regex: /\b(?:only\s+me|i\s+(?:will\s+)?(?:sign\s*off|approve)|my\s+co-?founder\s+approves|i['’]?m\s+the\s+only\s+decision\s+maker)\b/i,
+      regex:
+        /\b(?:only\s+me|i\s+(?:will\s+)?(?:sign\s*off|approve)|my\s+co-?founder\s+approves|i['’]?m\s+the\s+only\s+decision\s+maker)\b|(?:सिर्फ\s+मैं\s+अप्रूव\s+करूंगा|मैं\s+अप्रूव\s+करूंगा)/iu,
       summaryPrefix: 'Sign-off owner confirmed',
     },
     {
       category: 'content',
-      regex: /\b(?:i\s+will\s+send\s+(?:all\s+)?(?:text|copy|menu)|main\s+text\s+bhej\s+dunga|content\s+ready\s+hai|you\s+draft\s+the\s+copy)\b/i,
+      regex:
+        /\b(?:i\s+will\s+send\s+(?:all\s+)?(?:text|copy|menu)|main\s+text\s+bhej\s+dunga|content\s+ready\s+hai|you\s+draft\s+the\s+copy)\b|(?:सारा\s+टेक्स्ट\s+और\s+फोटो\s+मैं\s+दूँगा|टेक्स्ट\s+मैं\s+भेज\s+दूंगा)/iu,
       summaryPrefix: 'Content ownership confirmed',
     },
   ];
@@ -221,6 +412,7 @@ export function applyClientReply(
       target.label = 'CONFIRMED';
       target.summary = `${qr.summaryPrefix}: "${verifiedQuote}".`;
       target.blocking = false;
+      target.isContradiction = false;
       target.source = 'reply';
       target.verified = true;
       target.demoted = false;

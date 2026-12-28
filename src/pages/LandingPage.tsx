@@ -84,9 +84,9 @@ export function LandingPage() {
 
               {/* Body Copy (Inter) with Inline Yellow "To be confirmed" Highlight */}
               <p className="font-sans text-[14px] sm:text-[15.2px] text-[#ECECF0] leading-[1.48] max-w-[475px] mt-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
-                A project-brief reviewer that quotes the client verbatim, flags foggy English &amp;
-                Hinglish phrasing, verifies every fact with deterministic code, and keeps every
-                unknown marked{' '}
+                A project-brief reviewer that parses messy WhatsApp/email threads, quotes the client
+                verbatim across English, Hinglish &amp; हिंदी, catches contradictions, shares a
+                1-tap client link, and freezes a signable SOW while keeping every unknown marked{' '}
                 <span className="inline-block font-sans font-bold text-[13.5px] sm:text-[14.5px] bg-[#FFD400] text-[#0B0B0B] px-1.5 py-[1px] leading-[1.28] whitespace-nowrap">
                   &ldquo;To be confirmed&rdquo;
                 </span>
@@ -108,7 +108,7 @@ export function LandingPage() {
                   className="inline-flex items-center justify-center gap-2.5 bg-[#F4F4F5] hover:bg-[#FFFFFF] text-[#0B0B0B] font-sans font-bold text-[15px] sm:text-[16px] uppercase tracking-[0.01em] px-6 h-[48px] rounded-[2px] border-2 border-[#0B0B0B] shadow-[5px_5px_0_#0B0B0B] brutal-press-sm"
                 >
                   <FlaskConical className="w-4 h-4 stroke-[2.3]" />
-                  <span>RUN 30-TEST BENCH</span>
+                  <span>RUN 50-TEST BENCH</span>
                 </Link>
               </div>
             </div>

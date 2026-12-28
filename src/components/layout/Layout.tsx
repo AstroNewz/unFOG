@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/app', label: 'Review Studio' },
   { to: '/how-it-works', label: 'How It Works' },
-  { to: '/benchmarks', label: '30-Test Bench' },
+  { to: '/benchmarks', label: '50-Test Bench' },
   { to: '/drafts', label: 'Drafts' },
   { to: '/about', label: 'About' },
 ];
@@ -76,7 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
           >
             <UnfogLogo size="sm" />
             <span className="hidden sm:inline-block font-mono text-[11.5px] font-medium tracking-wide bg-transparent border border-[#8E8E98] rounded-full px-3 py-0.5 text-[#ECECEF] group-hover:border-[#FFD400] transition-colors">
-              v1.0
+              v1.3
             </span>
           </Link>
 

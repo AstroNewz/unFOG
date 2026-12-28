@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ban, CheckCircle2, Play, Search, XCircle } from 'lucide-react';
-import { BENCHMARK_CORPUS_30, type BenchmarkCase } from '@/engine/benchmarkCorpus';
+import { BENCHMARK_CORPUS_50, type BenchmarkCase } from '@/engine/benchmarkCorpus';
 import { reviewBriefDeterministic } from '@/engine/pipeline';
 import { findExactReceiptSpan } from '@/engine/verifier';
 import { BenchmarkTableSkeleton } from '@/components/ui/BrutalSkeleton';
@@ -17,12 +17,13 @@ interface BenchmarkRowResult {
   unclearCount: number;
   missingCount: number;
   demotedCount: number;
+  contradictionCount: number;
   piiMasked: number;
   ms: number;
 }
 
 function executeCorpus(): BenchmarkRowResult[] {
-  return BENCHMARK_CORPUS_30.map((tc, idx) => {
+  return BENCHMARK_CORPUS_50.map((tc, idx) => {
     const review = reviewBriefDeterministic(tc.input, {
       pack: tc.pack,
       piiMaskEnabled: true,
@@ -35,11 +36,22 @@ function executeCorpus(): BenchmarkRowResult[] {
         const span = findExactReceiptSpan(item.quote, review.scan.maskedText);
         if (!span) unsupportedConfirmed += 1;
       }
+      if (item.isContradiction && item.competingQuote) {
+        const cSpan = findExactReceiptSpan(item.competingQuote, review.scan.maskedText);
+        if (!cSpan) unsupportedConfirmed += 1;
+      }
     }
 
     const demotedCount = review.auditLog.filter((a) => a.demoted).length;
+    const contradictionCount = review.scan.contradictions?.length ?? 0;
     const gateOk = review.gate.status === tc.expectedGate;
     const hinglishOk = tc.expectHinglish ? review.scan.hasHinglish : true;
+    const devanagariOk = tc.expectDevanagari ? Boolean(review.scan.hasDevanagari) : true;
+    const multiTurnOk = tc.expectMultiTurn ? Boolean(review.scan.thread?.isMultiTurn) : true;
+    const contraOk =
+      tc.expectMinContradictions !== undefined
+        ? contradictionCount >= tc.expectMinContradictions
+        : true;
     const piiOk =
       tc.expectPiiCount !== undefined
         ? review.scan.redactions.length === tc.expectPiiCount
@@ -53,7 +65,14 @@ function executeCorpus(): BenchmarkRowResult[] {
       indexNum: String(idx + 1).padStart(2, '0'),
       testCase: tc,
       passed:
-        unsupportedConfirmed === 0 && gateOk && hinglishOk && piiOk && hallucinationsCaught,
+        unsupportedConfirmed === 0 &&
+        gateOk &&
+        hinglishOk &&
+        devanagariOk &&
+        multiTurnOk &&
+        contraOk &&
+        piiOk &&
+        hallucinationsCaught,
       unsupportedConfirmed,
       actualGate: review.gate.status,
       blockingCount: review.gate.blockingCount,
@@ -61,6 +80,7 @@ function executeCorpus(): BenchmarkRowResult[] {
       unclearCount: review.gate.unclearCount,
       missingCount: review.gate.missingCount,
       demotedCount,
+      contradictionCount,
       piiMasked: review.scan.redactions.length,
       ms: review.processingMs,
     };
@@ -90,16 +110,19 @@ export function BenchmarksPage() {
     const passed = results.filter((r) => r.passed).length;
     const unsupportedTotal = results.reduce((acc, r) => acc + r.unsupportedConfirmed, 0);
     const totalDemoted = results.reduce((acc, r) => acc + r.demotedCount, 0);
+    const totalConflicts = results.reduce((acc, r) => acc + r.contradictionCount, 0);
     const totalPii = results.reduce((acc, r) => acc + r.piiMasked, 0);
     const rawAvg = results.reduce((acc, r) => acc + r.ms, 0) / Math.max(results.length, 1);
     const avgMs = Math.max(1, Math.round(rawAvg * 10) / 10);
-    return { passed, unsupportedTotal, totalDemoted, totalPii, avgMs };
+    return { passed, unsupportedTotal, totalDemoted, totalConflicts, totalPii, avgMs };
   }, [results]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<BenchmarkCase['category'], number> = {
       'english-foggy': 0,
       hinglish: 0,
+      'devanagari-hindi': 0,
+      'multi-turn-conflict': 0,
       'pii-privacy': 0,
       'well-scoped': 0,
       adversarial: 0,
@@ -128,14 +151,15 @@ export function BenchmarksPage() {
     { key: 'all', label: `ALL (${results.length})` },
     { key: 'english-foggy', label: `English (${categoryCounts['english-foggy']})` },
     { key: 'hinglish', label: `Hinglish (${categoryCounts.hinglish})` },
-    { key: 'pii-privacy', label: `PII Privacy (${categoryCounts['pii-privacy']})` },
-    { key: 'well-scoped', label: `Well-Scoped (${categoryCounts['well-scoped']})` },
-    { key: 'adversarial', label: `Adversarial AI (${categoryCounts.adversarial})` },
+    { key: 'devanagari-hindi', label: `हिंदी (${categoryCounts['devanagari-hindi']})` },
+    { key: 'multi-turn-conflict', label: `Conflicts (${categoryCounts['multi-turn-conflict']})` },
+    { key: 'pii-privacy', label: `PII (${categoryCounts['pii-privacy']})` },
+    { key: 'well-scoped', label: `GO (${categoryCounts['well-scoped']})` },
+    { key: 'adversarial', label: `Adversarial (${categoryCounts.adversarial})` },
   ];
 
   return (
     <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
-      {/* FIXED SUPPLIED BACKGROUND IMAGE (Moon + Alpine Mountains + Yellow Diagonal Beam) */}
       <div
         className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
@@ -153,28 +177,26 @@ export function BenchmarksPage() {
       {/* MAIN POSTER CONTAINER */}
       <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 pt-4 pb-10">
         <div className="relative px-2 sm:px-5 pt-2 space-y-5">
-          {/* Top-Left Yellow Corner Bracket */}
           <div
             className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#FFD400]"
             aria-hidden="true"
           />
-          {/* Top-Right Black Corner Bracket (Over Yellow Diagonal Beam) */}
           <div
             className="pointer-events-none hidden sm:block absolute top-1 right-0 w-6 h-6 border-t-2 border-r-2 border-[#0B0B0B]"
             aria-hidden="true"
           />
 
-          {/* HEADER BLOCK — Exact 1:1 Reference Layout */}
+          {/* HEADER BLOCK */}
           <div className="space-y-2.5">
-            {/* Eyebrow */}
             <div className="font-mono text-[12px] sm:text-[13px] leading-[1.35] pl-1">
               <div className="text-[#FFD400] font-semibold uppercase tracking-wider">
-                FIG. 04 // 30-TEST BENCH
+                FIG. 04 // 50-TEST ADVERSARIAL BENCH
               </div>
-              <div className="text-[#D8D8E0]">Deterministic Reliability Evaluation</div>
+              <div className="text-[#D8D8E0]">
+                Deterministic Reliability, Contradiction, Hindi &amp; Prompt-Injection Evaluation
+              </div>
             </div>
 
-            {/* Giant Title: LIVE 30-REQUEST + Yellow Block "benchmarks" */}
             <h1 className="flex flex-wrap items-center gap-3.5 sm:gap-4 pt-0.5 select-none">
               <span
                 className="font-un inline-block -skew-x-[10deg] text-[2.6rem] sm:text-[3.6rem] lg:text-[4.15rem] leading-[0.92] tracking-[0.01em] text-[#FFFFFF]"
@@ -184,7 +206,7 @@ export function BenchmarksPage() {
                   textShadow: '5px 5px 0px #0B0B0B',
                 }}
               >
-                LIVE 30-REQUEST
+                LIVE 50-REQUEST
               </span>
               <span className="inline-block -skew-x-[10deg] bg-[#FFD400] px-4 sm:px-5 py-1 shadow-[6px_6px_0_#0B0B0B] border-[1.5px] border-[#0B0B0B]">
                 <span className="inline-block skew-x-[10deg] font-sans italic font-medium text-[1.95rem] sm:text-[2.65rem] lg:text-[3.05rem] leading-none tracking-[-0.02em] text-[#0B0B0B]">
@@ -193,12 +215,12 @@ export function BenchmarksPage() {
               </span>
             </h1>
 
-            {/* Description + npm test line on Left, RE-RUN 30 TESTS LIVE Button on Right */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-0.5">
-              <div className="space-y-2.5 max-w-[820px]">
+              <div className="space-y-2.5 max-w-[840px]">
                 <p className="font-mono text-[12.5px] sm:text-[13.5px] text-[#ECECF0] leading-[1.55] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-                  Executes UnFOG&rsquo;s 30-request corpus across English, Hinglish, PII Privacy,
-                  Well-Scoped (GO), and Adversarial AI cases &mdash; verifying 0 unsupported
+                  Executes UnFOG&rsquo;s 50-request adversarial corpus across English, Hinglish,
+                  Devanagari हिंदी, Multi-Turn WhatsApp/Email Contradictions, PII Privacy,
+                  Well-Scoped (GO), and Prompt-Injection attacks &mdash; verifying 0 unsupported
                   &ldquo;Confirmed&rdquo; items.
                 </p>
 
@@ -208,7 +230,8 @@ export function BenchmarksPage() {
                   </code>
                   <span className="text-[#FFD400] font-bold">&rarr;</span>
                   <span className="underline decoration-[#71717A] underline-offset-4">
-                    Runs the full 30-request reliability suite locally in your browser.
+                    Runs the full 50-request reliability &amp; adversarial suite in Vitest and your
+                    browser.
                   </span>
                 </div>
               </div>
@@ -220,7 +243,7 @@ export function BenchmarksPage() {
                 className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] disabled:opacity-60 text-[#0B0B0B] font-cinema font-bold text-[16px] uppercase tracking-[0.04em] px-6 py-3 rounded-[5px] border-2 border-[#0B0B0B] shadow-[6px_6px_0_#0B0B0B] cursor-pointer shrink-0 brutal-press-sm"
               >
                 <Play className="w-4 h-4 fill-[#0B0B0B] stroke-[#0B0B0B]" />
-                <span>{isRerunning ? 'RUNNING 30 TESTS...' : 'RE-RUN 30 TESTS LIVE'}</span>
+                <span>{isRerunning ? 'RUNNING 50 TESTS...' : 'RE-RUN 50 TESTS LIVE'}</span>
               </button>
             </div>
           </div>
@@ -231,7 +254,6 @@ export function BenchmarksPage() {
             <>
               {/* 4 LIVE METRIC TERMINAL CARDS: ~/truth, ~/accuracy, ~/speed, ~/defense */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* 1. ~/truth */}
                 <div className="bg-[#7E6F3E] text-[#FFFFFF] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
@@ -249,13 +271,12 @@ export function BenchmarksPage() {
                       </div>
                     </div>
                     <p className="font-mono text-[11.5px] mt-2.5 leading-[1.45] text-[#F3EDE2]/95">
-                      Enforced by the Receipt Verifier across all 30 requests, including adversarial
-                      and LLM claims.
+                      Enforced by findExactReceiptSpan() across all 50 requests, including
+                      prompt-injection &amp; contradiction cases.
                     </p>
                   </div>
                 </div>
 
-                {/* 2. ~/accuracy */}
                 <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
@@ -273,13 +294,12 @@ export function BenchmarksPage() {
                       </div>
                     </div>
                     <p className="font-mono text-[11.5px] mt-2.5 leading-[1.45] text-[#27272A]">
-                      Verifies Go/Hold gate decisions, Hinglish detection, PII redaction, and
-                      hallucination defense.
+                      Verifies Go/Hold gates, Devanagari &amp; Hinglish detection, multi-turn
+                      conflicts ({summary.totalConflicts}), and PII redaction.
                     </p>
                   </div>
                 </div>
 
-                {/* 3. ~/speed */}
                 <div className="bg-[#B38F82] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
@@ -297,13 +317,12 @@ export function BenchmarksPage() {
                       </div>
                     </div>
                     <p className="font-mono text-[11.5px] mt-2.5 leading-[1.45] text-[#18181B]">
-                      Instant offline checks &mdash; verify a complete request in ~1 ms under the
-                      &lt;30s target.
+                      Instant thread normalization, contradiction checks, and receipt verification
+                      offline in ~1–2 ms.
                     </p>
                   </div>
                 </div>
 
-                {/* 4. ~/defense */}
                 <div className="bg-[#F6C8CF] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
@@ -321,8 +340,8 @@ export function BenchmarksPage() {
                       </div>
                     </div>
                     <p className="font-mono text-[11.5px] mt-2.5 leading-[1.45] text-[#18181B]">
-                      Hallucinated/foggy AI claims demoted &amp; emails/phones/UPIs scrubbed in
-                      browser.
+                      Prompt-injections &amp; fake AI claims demoted; emails, phones &amp; UPIs
+                      scrubbed locally.
                     </p>
                   </div>
                 </div>
@@ -330,7 +349,7 @@ export function BenchmarksPage() {
 
               {/* CREAM FILTER PILLS + SEARCH INPUT BAR */}
               <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {filterButtons.map((btn) => {
                     const isActive = catFilter === btn.key;
                     return (
@@ -338,7 +357,7 @@ export function BenchmarksPage() {
                         key={btn.key}
                         type="button"
                         onClick={() => setCatFilter(btn.key)}
-                        className={`font-mono text-xs font-bold px-3.5 py-1.5 rounded-[6px] cursor-pointer transition-all ${
+                        className={`font-mono text-xs font-bold px-3 py-1.5 rounded-[6px] cursor-pointer transition-all ${
                           isActive
                             ? 'bg-[#121214] text-[#FFFFFF] border-2 border-[#FFD400] ring-1 ring-[#0B0B0B]'
                             : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] border-[1.5px] border-[#0B0B0B]'
@@ -350,13 +369,13 @@ export function BenchmarksPage() {
                   })}
                 </div>
 
-                <div className="flex items-center gap-2.5 lg:border-l-[1.5px] lg:border-[#0B0B0B]/30 lg:pl-4 min-w-[230px]">
+                <div className="flex items-center gap-2.5 lg:border-l-[1.5px] lg:border-[#0B0B0B]/30 lg:pl-4 min-w-[220px]">
                   <Search className="w-4 h-4 text-[#0B0B0B] shrink-0" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter test cases..."
+                    placeholder="Filter 50 test cases..."
                     aria-label="Filter test cases"
                     className="w-full bg-transparent font-mono text-xs text-[#0B0B0B] placeholder:text-[#71717A] focus:outline-none"
                   />
@@ -411,6 +430,12 @@ export function BenchmarksPage() {
                                 <span>{row.testCase.name}</span>
                                 <span>&middot;</span>
                                 <span className="uppercase">{row.testCase.pack}</span>
+                                {row.contradictionCount > 0 ? (
+                                  <span className="bg-[#FFD400] text-[#0B0B0B] font-bold px-1.5 py-0 rounded-[3px] border border-[#0B0B0B]">
+                                    {row.contradictionCount} CONFLICT
+                                    {row.contradictionCount > 1 ? 'S' : ''}
+                                  </span>
+                                ) : null}
                                 {row.piiMasked > 0 ? (
                                   <span className="bg-[#F6C8CF] text-[#0B0B0B] font-bold px-1.5 py-0 rounded-[3px] border border-[#0B0B0B]">
                                     {row.piiMasked} PII MASKED

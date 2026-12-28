@@ -32,8 +32,11 @@ When an AI tool summarizes a messy WhatsApp message or email and silently fills 
 - **Improvement 1 — Reply Loop (`v1 → v2 + Diff`):** Paste the client's WhatsApp/email reply back into UnFOG. Items collapse from `MISSING` / `UNCLEAR` into `CONFIRMED` with the client's reply phrase stored as the verified receipt, generating Brief `v2` + a structured diff and updating the Go/Hold gate live.
 - **Improvement 2 — Hinglish Mode:** Recognizes mixed-language Indian freelance phrasing (`jaldi`, `thoda modern`, `simple sa`, `achha sa`, `kam budget`, `wagera`, `sasta`, `fatafat`) and generates optional friendly Hinglish follow-up packs.
 - **Improvement 3 — One-Tap Collapse Question Pack:** Prioritised blocking-first client questions with concrete **A / B / C** choices, ready to copy in one click as **WhatsApp Text**, **Email**, or **Markdown**.
+- **Round 3 — Shareable Zero-Account Client Answer Link (`/reply#...`):** Encodes open blocking questions + PII-masked context into a compact, integrity-signed URL hash (`ufq1.<payload>.<sig>`). Clients tap **A / B / C** choices (or pick an exact calendar date/budget) on mobile and generate a signed reply receipt (`ufr1...`) for **100% deterministic 1-click Brief v2 collapse** with zero accounts and zero server storage.
+- **Round 3 — Multi-Turn Thread Parser, Contradiction Detector & Devanagari हिंदी + Circuit-Breaker Hybrid AI:** Paste raw forwarded WhatsApp or email threads with timestamps, sender prefixes, mid-chat mind changes (*"need 5 pages... actually make it 1 page"*), and mixed **Devanagari Hindi + Roman Hinglish + English**. Conflicting statements are automatically flagged `UNCLEAR` with both competing quotes and message-level provenance (`Msg #2 · L3`) verified via `findExactReceiptSpan()`, backed by retry + circuit-breaker fallback on `/api/extract`.
+- **Round 3 — GO-Gated Scope Freeze & Statement of Work (SOW) PDF/Markdown Compiler:** Compiles a pre-kickoff SOW package containing (1) a Confirmed Deliverables & Constraints table backed by verbatim receipts and v1/v2 timestamps, (2) an automatic **"Out of Scope / Not Yet Agreed"** guardrail section isolating remaining `MISSING`/`UNCLEAR` items, (3) deterministic fee/revision, timeline, and sign-off clauses, and (4) one-click print-ready **PDF** + **Markdown** export.
 - **Local-First Drafts Vault (`/drafts`):** Zero accounts, zero server-side storage. Drafts live privately in browser `localStorage` with JSON backup export and one-click wipe.
-- **Live 30-Request Reliability Bench (`/benchmarks`):** Runs the exact 30-request Vitest corpus live in the browser to verify `0` unsupported Confirmed items, Hinglish detection, PII redaction, and adversarial hallucination defense.
+- **Live 50-Request Adversarial Bench (`/benchmarks`):** Runs the 50-request Vitest corpus live in the browser across English, Hinglish, Devanagari Hindi, multi-turn contradictions, PII redaction, and prompt-injection defense.
 
 ---
 
@@ -42,9 +45,10 @@ When an AI tool summarizes a messy WhatsApp message or email and silently fills 
 | Route | Purpose |
 | :--- | :--- |
 | `/` | Landing page with interactive live terminal preview, problem anatomy, personas, and 7-step workflow |
-| `/app` | **Review Studio** — Paste, scan, split-screen highlighted original + Findings, Compiled Brief, Question Pack, Reply Loop (v1→v2), and Receipt Audit |
-| `/how-it-works` | 4-stage engine deep dive, **Interactive Receipt Verifier Sandbox**, and searchable EN + Hinglish Lexicon |
-| `/benchmarks` | Live in-browser runner for the **30-Request Reliability Test Set** (`BENCHMARK_CORPUS_30`) |
+| `/app` | **Review Studio** — Paste raw threads/DMs, scan, split-screen highlighted original + Findings, Compiled Brief, Client Answer Link + Question Pack, Reply Loop (v1→v2), Scope Freeze SOW, and Receipt Audit |
+| `/reply` | **Zero-Account Client Answer Form** — Stateless integrity-signed mobile form (`/reply#ufq1...`) generating 1-click signed reply receipts (`ufr1...`) |
+| `/how-it-works` | 4-stage engine deep dive, **Interactive Receipt Verifier Sandbox**, and searchable EN + Hinglish + Devanagari हिंदी Lexicon |
+| `/benchmarks` | Live in-browser runner for the **50-Request Adversarial & Reliability Test Set** (`BENCHMARK_CORPUS_50`) |
 | `/drafts` | Browser-local `localStorage` Drafts Vault (search, filter by GO/HOLD, reopen, export JSON, wipe) |
 | `/about` | Team BraKet details, scope honesty (In Scope vs Out of Scope), stack disclosure, and `git log --graph` roadmap |
 
@@ -54,7 +58,7 @@ When an AI tool summarizes a messy WhatsApp message or email and silently fills 
 
 - **Frontend:** React 19, TypeScript 5.8, Vite 6, React Router 7
 - **Styling & Motion:** Tailwind CSS v4 (Neo-Brutalist design system), Framer Motion (reduced-motion safe), Lucide React
-- **Validation & Testing:** Zod 3, Vitest 3 (30-request reliability suite)
+- **Validation & Testing:** Zod 3, Vitest 3 (50-request adversarial & reliability suite)
 - **Backend / Serverless:** Vercel Node Serverless Function (`api/extract.ts`) — stateless, rate-limited, zero persistence
 
 ---
@@ -96,7 +100,7 @@ UNFOG_RATE_LIMIT_PER_MIN=20  # Per-IP rate limit on /api/extract
 # Start Vite dev server (client + deterministic Rules Engine)
 npm run dev
 
-# Run the 30-request Vitest reliability suite
+# Run the 50-request Vitest adversarial & reliability suite
 npm test
 
 # Lint codebase

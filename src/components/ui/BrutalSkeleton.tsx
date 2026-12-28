@@ -210,7 +210,7 @@ export function BenchmarkTableSkeleton() {
       className="space-y-5 smooth-panel-enter"
       role="status"
       aria-live="polite"
-      aria-label="Running 30-request benchmark suite"
+      aria-label="Running 50-request benchmark suite"
     >
       {/* 4 KPI Terminal Cards: ~/truth, ~/accuracy, ~/speed, ~/defense */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -232,7 +232,7 @@ export function BenchmarkTableSkeleton() {
       {/* Cream Status Bar with Animated Yellow Hazard-Striped Progress Track */}
       <div className="bg-[#F3EDE2] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <span className="font-cinema font-bold text-[14.5px] uppercase tracking-[0.04em] text-[#0B0B0B]">
-          RUNNING 30-REQUEST CORPUS CASES (EN + HINGLISH + PII + ADVERSARIAL)...
+          RUNNING 50-REQUEST CORPUS CASES (EN + HINGLISH + हिंदी + CONFLICTS + ADVERSARIAL)...
         </span>
         <div className="w-full md:w-[44%] h-5 bg-[#161619] rounded-[4px] border-[1.5px] border-[#0B0B0B] p-[2px] overflow-hidden shrink-0">
           <div className="w-[64%] h-full rounded-[2px] hazard-progress-yellow" />

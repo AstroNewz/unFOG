@@ -30,6 +30,8 @@ export const RawExtractedItemSchema = z.object({
   title: z.string().min(1).max(160),
   summary: z.string().min(1).max(400),
   quote: z.string().max(320).nullable().optional(),
+  competingQuote: z.string().max(320).nullable().optional(),
+  isContradiction: z.boolean().optional(),
   vagueTerm: z.string().max(80).nullable().optional(),
   blocking: z.boolean().default(false),
   source: ItemSourceSchema.default('rule'),
@@ -40,12 +42,59 @@ export const ExtractionResponseSchema = z.object({
   items: z.array(RawExtractedItemSchema),
   model: z.string().optional(),
   provider: z.string().optional(),
+  attempts: z.number().optional(),
 });
 export type ExtractionResponse = z.infer<typeof ExtractionResponseSchema>;
 
 export interface TextSpan {
   start: number;
   end: number;
+}
+
+export interface ReceiptProvenance {
+  line: number;
+  endLine: number;
+  messageIndex?: number;
+  sender?: string | null;
+  senderRole?: 'client' | 'freelancer' | 'system' | 'unknown';
+  timestamp?: string | null;
+  label: string;
+}
+
+export interface ChatTurn {
+  messageIndex: number;
+  sender: string | null;
+  senderRole: 'client' | 'freelancer' | 'system' | 'unknown';
+  timestamp: string | null;
+  lineStart: number;
+  lineEnd: number;
+  bodyStart: number;
+  bodyEnd: number;
+  bodyText: string;
+}
+
+export interface ParsedChatThread {
+  isMultiTurn: boolean;
+  format: 'single' | 'whatsapp' | 'email' | 'dialogue';
+  turns: ChatTurn[];
+  clientTurnCount: number;
+  freelancerTurnCount: number;
+  /** Joined client message bodies (free of WhatsApp/email header timestamps). */
+  clientCorpusText: string;
+}
+
+export interface ContradictionRecord {
+  id: string;
+  category: ReviewCategory;
+  slotId?: string;
+  topic: string;
+  firstQuote: string;
+  firstSpan: TextSpan;
+  firstProvenance: ReceiptProvenance;
+  secondQuote: string;
+  secondSpan: TextSpan;
+  secondProvenance: ReceiptProvenance;
+  summary: string;
 }
 
 export interface VerifiedReviewItem {
@@ -57,6 +106,11 @@ export interface VerifiedReviewItem {
   summary: string;
   quote: string | null;
   receiptSpan: TextSpan | null;
+  provenance?: ReceiptProvenance | null;
+  competingQuote?: string | null;
+  competingSpan?: TextSpan | null;
+  competingProvenance?: ReceiptProvenance | null;
+  isContradiction?: boolean;
   vagueTerm: string | null;
   blocking: boolean;
   source: ItemSource;
@@ -80,7 +134,7 @@ export interface PiiRedaction {
 export interface VagueMatch {
   term: string;
   matchedText: string;
-  lang: 'en' | 'hinglish';
+  lang: 'en' | 'hinglish' | 'hindi';
   category: ReviewCategory;
   whyFoggy: string;
   start: number;
@@ -94,10 +148,14 @@ export interface ScanResult {
   vagueMatches: VagueMatch[];
   hasHinglish: boolean;
   hinglishTokens: string[];
+  hasDevanagari?: boolean;
+  devanagariTokens?: string[];
   detectedDates: string[];
   detectedBudgets: string[];
   detectedPages: string[];
   detectedFeatures: string[];
+  thread?: ParsedChatThread;
+  contradictions?: ContradictionRecord[];
 }
 
 export interface AuditEntry {
@@ -112,6 +170,7 @@ export interface AuditEntry {
   demoted: boolean;
   reason: string;
   span: TextSpan | null;
+  provenanceLabel?: string;
 }
 
 export interface GoHoldGate {
@@ -138,6 +197,9 @@ export interface CollapseQuestion {
   blocking: boolean;
   vagueTerm?: string | null;
   quote?: string | null;
+  competingQuotes?: [string, string];
+  isContradiction?: boolean;
+  inputHint?: 'standard' | 'date' | 'budget';
   promptEn: string;
   promptHinglish: string;
   options: [CollapseOption, CollapseOption, CollapseOption];
@@ -153,6 +215,8 @@ export interface BriefSection {
     id: string;
     text: string;
     quote: string | null;
+    competingQuote?: string | null;
+    provenanceLabel?: string | null;
     label: ReviewLabel;
     source: ItemSource;
     fromReply?: boolean;
@@ -199,9 +263,11 @@ export interface ReplyDiff {
   previousGate: GoHoldGate;
   newGate: GoHoldGate;
   appliedAt: string;
+  viaSignedLink?: boolean;
 }
 
 export type EngineMode = 'rules-only' | 'hybrid-ai';
+export type CircuitBreakerState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
 
 export interface BriefReview {
   id: string;
@@ -212,6 +278,7 @@ export interface BriefReview {
   updatedAt: string;
   engineMode: EngineMode;
   providerLabel: string;
+  circuitState?: CircuitBreakerState;
   piiMaskEnabled: boolean;
   hinglishMode: boolean;
   scan: ScanResult;

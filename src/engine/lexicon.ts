@@ -3,7 +3,7 @@ import type { CollapseOption, ProjectPack, ReviewCategory } from './types';
 export interface VagueWordEntry {
   term: string;
   pattern: RegExp;
-  lang: 'en' | 'hinglish';
+  lang: 'en' | 'hinglish' | 'hindi';
   category: ReviewCategory;
   blocking: boolean;
   whyFoggy: string;
@@ -12,8 +12,135 @@ export interface VagueWordEntry {
   options: [CollapseOption, CollapseOption, CollapseOption];
 }
 
+// Unicode-safe boundary helpers for Devanagari Hindi (where JS \b does not match)
+const HI_PRE = '(?<=^|[\\s,.;:!?()"\'“”‘’/|\\-।])';
+const HI_POST = '(?=$|[\\s,.;:!?()"\'“”‘’/|\\-।])';
+const hiRegex = (inner: string) => new RegExp(`${HI_PRE}(?:${inner})${HI_POST}`, 'gu');
+
 export const VAGUE_LEXICON: VagueWordEntry[] = [
-  // Hinglish phrases first (longer multi-word matches take priority)
+  // Devanagari Hindi multi-word & single-word foggy phrases (longer phrases first)
+  {
+    term: 'थोड़ा मॉडर्न (thoda modern)',
+    pattern: hiRegex('थोड़ा\\s+मॉडर्न|थोडा\\s+मॉडर्न|आधुनिक\\s+सा'),
+    lang: 'hindi',
+    category: 'design',
+    blocking: false,
+    whyFoggy: '"थोड़ा मॉडर्न" (somewhat modern) is visually subjective without 1–2 reference links.',
+    questionEn: 'When you say "थोड़ा मॉडर्न" (somewhat modern), which visual direction fits best?',
+    questionHinglish: '"थोड़ा मॉडर्न" लुक के लिए कौन-सा डिज़ाइन स्टाइल सबसे सही रहेगा?',
+    options: [
+      { key: 'A', label: 'Minimal & clean (lots of whitespace, crisp fonts)' },
+      { key: 'B', label: 'Bold & colourful (high contrast, vibrant visuals)' },
+      { key: 'C', label: 'Warm & photo-led — I will share 1–2 reference links' },
+    ],
+  },
+  {
+    term: 'जल्दी चाहिए (jaldi chahiye)',
+    pattern: hiRegex('जल्दी\\s+चाहिए|बहुत\\s+जल्दी|तुरंत\\s+चाहिए'),
+    lang: 'hindi',
+    category: 'timeline',
+    blocking: true,
+    whyFoggy: '"जल्दी चाहिए" (need urgently) gives no calendar target date.',
+    questionEn: 'You wrote "जल्दी चाहिए" — what is your exact calendar target launch date?',
+    questionHinglish: '"जल्दी चाहिए" के लिए सटीक लॉन्च तारीख (exact date) क्या रखनी है?',
+    options: [
+      { key: 'A', label: 'Urgent: within 3–5 days (core MVP pages only)' },
+      { key: 'B', label: 'Standard: 1–2 weeks from content handover' },
+      { key: 'C', label: 'Specific date — I will pick/enter the exact calendar date' },
+    ],
+  },
+  {
+    term: 'सिंपल सा (simple sa)',
+    pattern: hiRegex('सिंपल\\s+सा|सिम्पल\\s+सा|साधारण\\s+सा|बेसिक\\s+सा'),
+    lang: 'hindi',
+    category: 'features',
+    blocking: true,
+    whyFoggy: '"सिंपल सा" hides whether static display pages or dynamic forms/admin flows are expected.',
+    questionEn: 'For "सिंपल सा" (simple), what exact level of interactivity do you need?',
+    questionHinglish: '"सिंपल सा" में आपको कौन-से इंटरैक्टिव फीचर्स चाहिए?',
+    options: [
+      { key: 'A', label: 'Static showcase + WhatsApp / call button only' },
+      { key: 'B', label: 'Static pages + contact / inquiry form' },
+      { key: 'C', label: 'Admin panel / CMS so I can edit items myself' },
+    ],
+  },
+  {
+    term: 'कम बजट / सस्ता',
+    pattern: hiRegex('कम\\s+बजट|सस्ता\\s+सा|सस्ते\\s+में|सस्ता|ज्यादा\\s+महंगा\\s+नहीं|किफायती'),
+    lang: 'hindi',
+    category: 'budget',
+    blocking: true,
+    whyFoggy: 'Price phrases like "कम बजट" or "सस्ता" do not set a spend cap or revision count.',
+    questionEn: 'What concrete budget ceiling and revision count works for "कम बजट"?',
+    questionHinglish: '"कम बजट" में आपका सटीक बजट रेंज और रिवीजन राउंड क्या रहेंगे?',
+    options: [
+      { key: 'A', label: 'Starter tier (basic static pages, 1 revision)' },
+      { key: 'B', label: 'Standard tier (custom design + forms, 2 revisions)' },
+      { key: 'C', label: 'Exact budget cap — I will specify my exact number' },
+    ],
+  },
+  {
+    term: 'वगैरह / आदि (etc.)',
+    pattern: hiRegex('वगैरह|वगैरा|आदि|बाकी\\s+देख\\s+लेना|अपने\\s+हिसाब\\s+से'),
+    lang: 'hindi',
+    category: 'deliverables',
+    blocking: true,
+    whyFoggy: 'Open-ended Hindi tails ("वगैरह", "बाकी देख लेना") leave deliverables unbounded.',
+    questionEn: 'You wrote "वगैरह / बाकी देख लेना" — should we freeze only the explicitly named items?',
+    questionHinglish: '"वगैरह" में कोई और खास पेज/फीचर जोड़ना है या अभी नाम दिए गए आइटम ही लॉक करें?',
+    options: [
+      { key: 'A', label: 'Freeze only the pages/features explicitly named so far' },
+      { key: 'B', label: 'Add 1–2 extra items (I will specify them now)' },
+      { key: 'C', label: 'Defer extra items to Phase 2 after launch' },
+    ],
+  },
+  {
+    term: 'जल्दी / फटाफट',
+    pattern: hiRegex('जल्दी|फटाफट|तुरंत|अर्जेंट'),
+    lang: 'hindi',
+    category: 'timeline',
+    blocking: true,
+    whyFoggy: 'Devanagari urgency words ("जल्दी", "फटाफट", "तुरंत") lack a concrete launch date.',
+    questionEn: 'You asked for urgent delivery ("जल्दी") — what exact date do you need it live?',
+    questionHinglish: 'प्रोजेक्ट किस सटीक तारीख (date) तक लाइव चाहिए?',
+    options: [
+      { key: 'A', label: 'Within 5 days (MVP scope only)' },
+      { key: 'B', label: 'Within 2 weeks (standard scope)' },
+      { key: 'C', label: 'Specific date — I will enter the exact date' },
+    ],
+  },
+  {
+    term: 'अच्छा सा / बढ़िया / मॉडर्न',
+    pattern: hiRegex('अच्छा\\s+सा|बढ़िया\\s+सा|बढ़िया|मस्त|मॉडर्न|प्रीमियम|शानदार'),
+    lang: 'hindi',
+    category: 'design',
+    blocking: false,
+    whyFoggy: 'Devanagari style adjectives ("अच्छा सा", "बढ़िया", "मॉडर्न") need a concrete visual direction.',
+    questionEn: 'Which visual style best matches the look ("अच्छा सा / बढ़िया") you want?',
+    questionHinglish: 'डिज़ाइन के लिए कौन-सा विज़ुअल स्टाइल या रेफरेंस पसंद है?',
+    options: [
+      { key: 'A', label: 'Clean & minimal (lots of whitespace, modern type)' },
+      { key: 'B', label: 'Vibrant & bold (brand colours, strong contrast)' },
+      { key: 'C', label: 'Match 1–2 reference websites I will share' },
+    ],
+  },
+  {
+    term: 'सिंपल / बेसिक',
+    pattern: hiRegex('सिंपल|सिम्पल|बेसिक'),
+    lang: 'hindi',
+    category: 'features',
+    blocking: true,
+    whyFoggy: '"सिंपल" / "बेसिक" can mean static brochure pages or an editable CMS/booking flow.',
+    questionEn: 'When you say "सिंपल / बेसिक", which functionality tier do you expect?',
+    questionHinglish: '"सिंपल" वेबसाइट/ऐप में कौन-से फीचर्स शामिल करने हैं?',
+    options: [
+      { key: 'A', label: 'Information-only pages + click-to-WhatsApp / call' },
+      { key: 'B', label: 'Information pages + contact / inquiry form' },
+      { key: 'C', label: 'Dynamic features (CMS / login / online orders)' },
+    ],
+  },
+
+  // Hinglish phrases (longer multi-word matches take priority)
   {
     term: 'thoda modern',
     pattern: /\bthoda\s+modern\b/gi,
@@ -241,6 +368,8 @@ export const HINGLISH_MARKERS = [
   /\bhisaab\b/i,
   /\baur\b/i,
 ];
+
+export const DEVANAGARI_WORD_RE = /[\u0900-\u097F]{2,}/g;
 
 export interface DecisionSlot {
   slotId: string;

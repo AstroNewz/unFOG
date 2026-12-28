@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify-and-deploy:
-    name: Verify 30-Test Suite, Build & Sync Production
+    name: Verify 50-Case Adversarial Suite, Build & Sync Production
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run 30-request reliability & verifier test suite
+      - name: Run 50-request adversarial & verifier test suite
         run: npm test
 
       - name: Verify production TypeScript + Vite build

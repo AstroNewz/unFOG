@@ -4,6 +4,7 @@ import {
   type BriefReview,
   type BriefSection,
   type ChecklistItem,
+  type CollapseOption,
   type CollapseQuestion,
   type CompiledBrief,
   type GoHoldGate,
@@ -53,6 +54,7 @@ export function compileBrief(
         id: item.id,
         text: item.summary,
         quote: item.replyQuote || item.quote,
+        provenanceLabel: item.fromReply ? `Reply v${item.originVersion}` : item.provenance?.label ?? null,
         label: 'CONFIRMED',
         source: item.source,
         fromReply: item.fromReply,
@@ -64,6 +66,8 @@ export function compileBrief(
         id: item.id,
         text: `${item.title} — To be confirmed (${item.summary})`,
         quote: item.quote,
+        competingQuote: item.competingQuote ?? null,
+        provenanceLabel: item.provenance?.label ?? null,
         label: 'UNCLEAR',
         source: item.source,
       });
@@ -74,6 +78,7 @@ export function compileBrief(
         id: item.id,
         text: `${item.title}: To be confirmed`,
         quote: null,
+        provenanceLabel: null,
         label: 'MISSING',
         source: item.source,
       });
@@ -88,11 +93,12 @@ export function compileBrief(
     });
   }
 
-  // Build Deliverables Checklist from verified CONFIRMED items first, then open blockers
   const checklist: ChecklistItem[] = [];
 
   const confirmedDeliverables = items.filter(
-    (i) => i.label === 'CONFIRMED' && ['deliverables', 'features', 'content', 'launch', 'constraints'].includes(i.category)
+    (i) =>
+      i.label === 'CONFIRMED' &&
+      ['deliverables', 'features', 'content', 'launch', 'constraints'].includes(i.category)
   );
   for (const item of confirmedDeliverables) {
     checklist.push({
@@ -132,7 +138,7 @@ export function compileBrief(
 }
 
 /**
- * Generates prioritised Collapse Questions (blocking first!), each with A / B / C options.
+ * Generates prioritised Collapse Questions (blocking & contradictions first!), each with A / B / C options.
  */
 export function buildCollapseQuestions(
   items: VerifiedReviewItem[],
@@ -141,26 +147,58 @@ export function buildCollapseQuestions(
   const checklist = getDecisionChecklist(pack);
   const candidates = items.filter((i) => i.label === 'UNCLEAR' || i.label === 'MISSING');
 
-  // Sort: blocking first, then UNCLEAR before MISSING, then category order
+  // Sort: blocking first, contradictions before regular UNCLEAR, UNCLEAR before MISSING, then category order
   candidates.sort((a, b) => {
     if (a.blocking !== b.blocking) return a.blocking ? -1 : 1;
+    if (Boolean(a.isContradiction) !== Boolean(b.isContradiction)) {
+      return a.isContradiction ? -1 : 1;
+    }
     if (a.label !== b.label) return a.label === 'UNCLEAR' ? -1 : 1;
     return CATEGORY_META[a.category].order - CATEGORY_META[b.category].order;
   });
 
-  // Deduplicate questions if both an UNCLEAR vague word and a MISSING slot target the same category
-  // Keep the more specific one (preferring UNCLEAR with quoted phrase, or slot if clearer)
   const seenCategorySlot = new Set<string>();
   const questions: CollapseQuestion[] = [];
 
   for (const item of candidates) {
     const dedupeKey = item.slotId ? `slot:${item.slotId}` : `cat:${item.category}`;
     if (seenCategorySlot.has(dedupeKey)) continue;
-    // If an UNCLEAR timeline question ("ASAP") is already added, skip redundant generic timeline slot
     if (item.slotId && seenCategorySlot.has(`cat:${item.category}`)) continue;
 
     seenCategorySlot.add(dedupeKey);
     seenCategorySlot.add(`cat:${item.category}`);
+
+    const inputHint: CollapseQuestion['inputHint'] =
+      item.category === 'timeline' || item.slotId === 'target_date'
+        ? 'date'
+        : item.category === 'budget' || item.slotId === 'budget_revisions'
+          ? 'budget'
+          : 'standard';
+
+    if (item.isContradiction && item.competingQuote && item.quote) {
+      const options: [CollapseOption, CollapseOption, CollapseOption] = [
+        { key: 'A', label: `Use earlier statement: "${item.competingQuote}"` },
+        { key: 'B', label: `Use latest statement: "${item.quote}"` },
+        { key: 'C', label: 'Specify a new confirmed decision below' },
+      ];
+      questions.push({
+        id: `q-${item.id}`,
+        number: questions.length + 1,
+        itemId: item.id,
+        slotId: item.slotId,
+        category: item.category,
+        blocking: item.blocking,
+        quote: item.quote,
+        competingQuotes: [item.competingQuote, item.quote],
+        isContradiction: true,
+        inputHint,
+        promptEn: `Your messages mention both "${item.competingQuote}" and "${item.quote}" — which one should we lock in?`,
+        promptHinglish: `Aapke messages mein "${item.competingQuote}" aur "${item.quote}" dono likha hai — final kaunsa lock karein?`,
+        options,
+        selected: true,
+      });
+      continue;
+    }
 
     const lexMatch = item.vagueTerm
       ? VAGUE_LEXICON.find((v) => v.term === item.vagueTerm)
@@ -194,6 +232,7 @@ export function buildCollapseQuestions(
       blocking: item.blocking,
       vagueTerm: item.vagueTerm,
       quote: item.quote,
+      inputHint,
       promptEn,
       promptHinglish,
       options,
@@ -211,7 +250,8 @@ export function formatQuestionPack(
   questions: CollapseQuestion[],
   format: QuestionExportFormat,
   tone: QuestionTone,
-  projectTitle: string
+  projectTitle: string,
+  shareAnswerUrl?: string
 ): string {
   const active = questions.filter((q) => q.selected);
   if (active.length === 0) {
@@ -224,9 +264,16 @@ export function formatQuestionPack(
 
   if (format === 'whatsapp') {
     if (tone === 'hinglish') {
-      lines.push(`Hi! *${projectTitle}* start karne se pehle bas ${active.length} quick questions clear karne hain (bas *1A, 2B...* reply kar dijiye):`);
+      lines.push(
+        `Hi! *${projectTitle}* start karne se pehle bas ${active.length} quick questions clear karne hain (bas *1A, 2B...* reply kar dijiye${shareAnswerUrl ? ' ya niche 1-tap link open karein' : ''}):`
+      );
     } else {
-      lines.push(`Hi! Before we start on *${projectTitle}*, could you confirm ${active.length} quick details? Just reply with option letters (e.g. *1A, 2B*):`);
+      lines.push(
+        `Hi! Before we start on *${projectTitle}*, could you confirm ${active.length} quick details? Just reply with option letters (e.g. *1A, 2B*)${shareAnswerUrl ? ' or tap choices on the 1-click form below' : ''}:`
+      );
+    }
+    if (shareAnswerUrl) {
+      lines.push(`👉 *1-Tap Answer Link (No Login):* ${shareAnswerUrl}`);
     }
     lines.push('');
     for (const q of active) {
@@ -254,10 +301,16 @@ export function formatQuestionPack(
         ? `Hi,\n\nThanks for sharing the request for ${projectTitle}. Start karne se pehle bas yeh ${active.length} cheezein confirm kar dijiye (aap bas 1A, 2B format mein reply kar sakte hain):`
         : `Hi,\n\nThanks for sending over the details for ${projectTitle}. To make sure we build exactly what you expect, please confirm these ${active.length} quick points (you can just reply with letters like 1A, 2B):`
     );
+    if (shareAnswerUrl) {
+      lines.push('');
+      lines.push(`Interactive 1-Click Answer Form (no signup needed): ${shareAnswerUrl}`);
+    }
     lines.push('');
     for (const q of active) {
       const prompt = tone === 'hinglish' ? q.promptHinglish : q.promptEn;
-      lines.push(`${q.number}. ${prompt}${q.blocking ? ' (Required before start)' : ' (Optional)'}`);
+      lines.push(
+        `${q.number}. ${prompt}${q.blocking ? ' (Required before start)' : ' (Optional)'}`
+      );
       for (const opt of q.options) {
         lines.push(`   ${opt.key}. ${opt.label}`);
       }
@@ -271,7 +324,11 @@ export function formatQuestionPack(
   // Markdown
   lines.push(`## Client Clarification Questions — ${projectTitle}`);
   lines.push('');
-  lines.push('_Reply with option letters (e.g. `1A, 2B`) or a short note._');
+  lines.push('_Reply with option letters (e.g. `1A, 2B`) or use the 1-tap client answer link._');
+  if (shareAnswerUrl) {
+    lines.push('');
+    lines.push(`- **Zero-Account Client Answer Form:** ${shareAnswerUrl}`);
+  }
   lines.push('');
   for (const q of active) {
     const prompt = tone === 'hinglish' ? q.promptHinglish : q.promptEn;
@@ -291,16 +348,23 @@ export function exportBriefAsMarkdown(review: BriefReview): string {
   lines.push(`# ${brief.title} — Project Brief (v${brief.version})`);
   lines.push('');
   lines.push(`> **Readiness Gate:** \`${gate.status}\` — ${gate.reason}`);
-  lines.push(`> **Summary:** ${gate.confirmedCount} Confirmed · ${gate.unclearCount} Unclear · ${gate.missingCount} Missing · ${gate.blockingCount} Blocking`);
+  lines.push(
+    `> **Summary:** ${gate.confirmedCount} Confirmed · ${gate.unclearCount} Unclear · ${gate.missingCount} Missing · ${gate.blockingCount} Blocking`
+  );
   lines.push(`> **Generated by:** UnFOG (No Receipt, No Fact) · Engine: ${review.providerLabel}`);
   lines.push('');
 
   for (const section of brief.sections) {
     lines.push(`## ${section.heading} \`[${section.status}]\``);
     for (const line of section.lines) {
-      const receipt = line.quote ? ` — _receipt: "${line.quote}"_` : '';
+      const receipt = line.quote
+        ? line.competingQuote
+          ? ` — _competing receipts: "${line.competingQuote}" vs "${line.quote}"_`
+          : ` — _receipt: "${line.quote}"_`
+        : '';
+      const prov = line.provenanceLabel ? ` \`[${line.provenanceLabel}]\`` : '';
       const badge = line.fromReply ? ' `(reply v' + brief.version + ')`' : '';
-      lines.push(`- **[${line.label}]** ${line.text}${receipt}${badge}`);
+      lines.push(`- **[${line.label}]** ${line.text}${receipt}${prov}${badge}`);
     }
     lines.push('');
   }
@@ -313,7 +377,9 @@ export function exportBriefAsMarkdown(review: BriefReview): string {
   }
   lines.push('');
   lines.push('---');
-  lines.push('_Original wording preserved. Every Confirmed item was verified verbatim against client text._');
+  lines.push(
+    '_Original wording preserved. Every Confirmed item was verified verbatim against client text._'
+  );
 
   return lines.join('\n');
 }

@@ -6,7 +6,7 @@ import { detectVagueOnlyQuote, findExactReceiptSpan } from '@/engine/verifier';
 import { LabelBadge } from '@/components/ui/Badges';
 import { BrutalButton } from '@/components/ui/BrutalButton';
 
-type SandboxPresetKey = 'honest' | 'foggy' | 'fabricated' | 'hinglish';
+type SandboxPresetKey = 'honest' | 'foggy' | 'fabricated' | 'hinglish' | 'devanagari';
 
 const SANDBOX_PRESETS: Record<
   SandboxPresetKey,
@@ -45,6 +45,13 @@ const SANDBOX_PRESETS: Record<
     quote: 'thoda modern',
     claim: 'CONFIRMED',
   },
+  devanagari: {
+    label: 'Devanagari हिंदी',
+    source:
+      'मेरी बेकरी के लिए एक थोड़ा मॉडर्न वेबसाइट जल्दी चाहिए। होम, मेनू और संपर्क पेज रखना।',
+    quote: 'जल्दी चाहिए',
+    claim: 'CONFIRMED',
+  },
 };
 
 export function HowItWorksPage() {
@@ -56,7 +63,7 @@ export function HowItWorksPage() {
   const [sandboxClaim, setSandboxClaim] = useState<'CONFIRMED' | 'UNCLEAR'>('CONFIRMED');
 
   const [lexSearch, setLexSearch] = useState('');
-  const [lexLang, setLexLang] = useState<'all' | 'en' | 'hinglish'>('all');
+  const [lexLang, setLexLang] = useState<'all' | 'en' | 'hinglish' | 'hindi'>('all');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const FAQS = [
@@ -465,10 +472,10 @@ export function HowItWorksPage() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <span className="inline-block font-mono text-xs font-bold uppercase bg-[#FFD400] text-[#0B0B0B] px-2.5 py-0.5 rounded-[3px] border border-[#0B0B0B]">
-                  LEXICON // EN + HINGLISH
+                  LEXICON // EN + HINGLISH + हिंदी
                 </span>
                 <h2 className="font-cinema font-extrabold uppercase text-3xl sm:text-4xl text-[#FFFFFF] mt-2">
-                  English + Hinglish Foggy-Word Lexicon ({VAGUE_LEXICON.length} rules)
+                  English + Hinglish + Devanagari Lexicon ({VAGUE_LEXICON.length} rules)
                 </h2>
               </div>
 
@@ -483,7 +490,7 @@ export function HowItWorksPage() {
                     className="pl-9 pr-3 py-2 bg-[#F3EDE2] text-[#0B0B0B] rounded-[5px] border-2 border-[#0B0B0B] font-mono text-xs w-56"
                   />
                 </div>
-                {(['all', 'en', 'hinglish'] as const).map((lang) => (
+                {(['all', 'en', 'hinglish', 'hindi'] as const).map((lang) => (
                   <button
                     key={lang}
                     type="button"
@@ -494,7 +501,7 @@ export function HowItWorksPage() {
                         : 'bg-[#161619] text-[#ECECEF]'
                     }`}
                   >
-                    {lang}
+                    {lang === 'hindi' ? 'हिंदी' : lang}
                   </button>
                 ))}
               </div>
@@ -514,9 +521,11 @@ export function HowItWorksPage() {
                       <div className="flex items-center gap-1.5">
                         <span
                           className={`font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[3px] border border-[#0B0B0B] ${
-                            entry.lang === 'hinglish'
-                              ? 'bg-[#3CD07A] text-[#0B0B0B]'
-                              : 'bg-[#FFFFFF] text-[#0B0B0B]'
+                            entry.lang === 'hindi'
+                              ? 'bg-[#F7C2CC] text-[#0B0B0B]'
+                              : entry.lang === 'hinglish'
+                                ? 'bg-[#3CD07A] text-[#0B0B0B]'
+                                : 'bg-[#FFFFFF] text-[#0B0B0B]'
                           }`}
                         >
                           {entry.lang}
@@ -589,16 +598,16 @@ export function HowItWorksPage() {
           <div className="flex flex-wrap justify-between items-center gap-4 rounded-[10px] border-2 border-[#ECE7DC] shadow-[6px_6px_0_#0B0B0B] bg-[#161619] text-[#FFFFFF] p-6">
             <div>
               <h3 className="font-cinema font-extrabold uppercase text-3xl">
-                Want to see this verified across 30 real requests?
+                Want to see this verified across 50 adversarial &amp; real requests?
               </h3>
               <p className="text-sm font-medium mt-1 text-[#D4D4DC]">
-                Run our live 30-request Vitest benchmark corpus directly in your browser.
+                Run our live 50-request Vitest benchmark corpus directly in your browser.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link to="/benchmarks">
                 <BrutalButton variant="yellow" size="md">
-                  Open 30-Test Bench
+                  Open 50-Test Bench
                   <ArrowRight className="w-4 h-4" />
                 </BrutalButton>
               </Link>

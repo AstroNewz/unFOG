@@ -21,28 +21,21 @@ const ROADMAP = [
     hash: 'c90e1b7',
     tag: 'round-3',
     color: 'text-[#FFD400]',
-    text: 'finish: reply loop (v1->v2 diff), Hinglish mode, A/B/C question pack, 30-request test set',
+    text: 'ship: stateless signed Client Answer Link (/reply#...), multi-turn thread + contradiction detector + Devanagari Hindi + circuit-breaker LLM, GO-gated Scope Freeze SOW PDF/MD + 50-case adversarial bench',
     status: 'SHIPPED',
   },
   {
     hash: '4d8a6f2',
-    tag: 'v1.1',
+    tag: 'v1.4',
     color: 'text-[#F7C2CC]',
-    text: 'project-type packs (app, design, content) + more Indian languages',
+    text: 'more regional scripts (Tamil, Bengali, Marathi) + WhatsApp/Gmail browser extension',
     status: 'NEXT',
   },
   {
-    hash: 'e5b17c3',
+    hash: '0f9a3d8',
     tag: 'v2.0',
     color: 'text-[#ECECEF]',
-    text: 'shareable zero-account client answer link + WhatsApp/Gmail browser extension',
-    status: 'PLANNED',
-  },
-  {
-    hash: '0f9a3d8',
-    tag: 'v3.0',
-    color: 'text-[#FFD400]',
-    text: 'on-device WebGPU extractor + confirmed-scope estimate / SOW export',
+    text: 'on-device WebGPU extractor + milestone change-order tracker',
     status: 'LONG TERM',
   },
 ];
@@ -245,7 +238,7 @@ export function AboutPage() {
                       &#9632; Serverless API, PII masking, offline rules fallback &amp; Reply Loop
                       (v1&rarr;v2)
                     </li>
-                    <li>&#9632; 30-request Vitest reliability benchmark suite</li>
+                    <li>&#9632; 50-request adversarial Vitest reliability benchmark suite</li>
                   </ul>
                 </div>
               </div>
@@ -349,7 +342,7 @@ export function AboutPage() {
               <div className="p-5">
                 <ul className="font-mono text-xs space-y-1.5 text-[#18181B]">
                   <li>&#9632; React 19 + TypeScript + Vite + Tailwind CSS v4</li>
-                  <li>&#9632; Zod schema validation + Vitest 30-request suite</li>
+                  <li>&#9632; Zod schema validation + Vitest 50-case adversarial suite</li>
                   <li>
                     &#9632; Vercel serverless <code>/api/extract</code> (rate-limited, stateless)
                   </li>
@@ -393,7 +386,7 @@ export function AboutPage() {
               </h3>
               <p className="font-sans text-sm text-[#27272A] mt-1">
                 Public GitHub repository with full engine source, serverless adapter, and
-                30-request Vitest suite.
+                50-request adversarial Vitest suite.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

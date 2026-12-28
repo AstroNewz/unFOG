@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,12 +10,18 @@ import {
   Copy,
   Download,
   Edit3,
+  ExternalLink,
+  FileCheck2,
   FileText,
   FlaskConical,
+  GitCompareArrows,
   Languages,
+  Link2,
   ListChecks,
+  Lock,
   MessageSquareMore,
   Plus,
+  Printer,
   RefreshCw,
   RotateCw,
   Save,
@@ -39,6 +45,12 @@ import {
 } from '@/engine/pipeline';
 import { applyClientReply } from '@/engine/replyLoop';
 import { SAMPLE_PRESETS } from '@/engine/samples';
+import { buildClientAnswerLink, verifySignedClientReplyReceipt } from '@/engine/shareLink';
+import {
+  compileScopeFreezeSow,
+  exportSowAsMarkdown,
+  triggerSowPdfPrint,
+} from '@/engine/sowCompiler';
 import { loadDrafts, saveDraft } from '@/engine/storage';
 import {
   CATEGORY_META,
@@ -55,7 +67,7 @@ import { BrutalButton } from '@/components/ui/BrutalButton';
 import { StudioReviewSkeleton } from '@/components/ui/BrutalSkeleton';
 import { TerminalWindow } from '@/components/ui/TerminalWindow';
 
-type PrimaryTab = 'brief_v1' | 'brief_v2' | 'questions' | 'reply';
+type PrimaryTab = 'brief_v1' | 'brief_v2' | 'questions' | 'reply' | 'sow';
 type BriefSubView = 'compiled' | 'findings' | 'audit';
 type FindingFilter = 'ALL' | 'CONFIRMED' | 'UNCLEAR' | 'MISSING' | 'BLOCKING';
 
@@ -68,9 +80,10 @@ const PACKS: { id: ProjectPack; label: string }[] = [
 
 const SOURCE_BUTTONS: { presetId: string; displayLabel: string }[] = [
   { presetId: 'bakery-classic', displayLabel: 'Bakery Website (DM)' },
-  { presetId: 'ready-to-go', displayLabel: 'English (Default)' },
+  { presetId: 'ready-to-go', displayLabel: 'English (GO)' },
   { presetId: 'hinglish-whatsapp', displayLabel: 'Hinglish (Auto)' },
-  { presetId: 'studio-app-handoff', displayLabel: 'Multi-Source (Email+DM)' },
+  { presetId: 'whatsapp-hindi-contradiction', displayLabel: 'WhatsApp Thread + हिंदी' },
+  { presetId: 'studio-app-handoff', displayLabel: 'Multi-Source (App)' },
 ];
 
 export function ReviewStudioPage() {
@@ -124,6 +137,10 @@ export function ReviewStudioPage() {
   // Reply loop state
   const [replyInput, setReplyInput] = useState('');
 
+  // SOW Sign-Off party names
+  const [sowFreelancerName, setSowFreelancerName] = useState('Team ⟨Bra|Ket⟩ Studio');
+  const [sowClientName, setSowClientName] = useState('Client / Project Sponsor');
+
   // Toast feedback
   const [toast, setToast] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -132,7 +149,7 @@ export function ReviewStudioPage() {
     setToast(msg);
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
-    }, 3200);
+    }, 3400);
   };
 
   const scrollToWorkspace = () => {
@@ -141,15 +158,19 @@ export function ReviewStudioPage() {
     }, 40);
   };
 
-  // Load query param (?preset=... or ?draft=... or ?text=...)
+  // Load query param (?preset=... or ?draft=... or ?text=...) + auto-collapse 1-click `#reply=ufr1...`
   useEffect(() => {
     const draftId = searchParams.get('draft');
     const presetId = searchParams.get('preset');
     const rawQueryText = searchParams.get('text');
+    const currentHash = typeof window !== 'undefined' ? window.location.hash : '';
+
+    let baseReview: BriefReview | null = null;
 
     if (draftId) {
       const found = loadDrafts().find((d) => d.id === draftId);
       if (found) {
+        baseReview = found;
         setReview(found);
         setInputText(found.scan.originalText);
         setPack(found.pack);
@@ -157,12 +178,8 @@ export function ReviewStudioPage() {
         setQTone(found.hinglishMode ? 'hinglish' : 'en');
         setActivePresetId(null);
         setPrimaryTab(found.version >= 2 ? 'brief_v2' : 'brief_v1');
-        notify(`Loaded local draft "${found.title}" (v${found.version}).`);
-        return;
       }
-    }
-
-    if (presetId) {
+    } else if (presetId) {
       const preset = SAMPLE_PRESETS.find((p) => p.id === presetId);
       if (preset) {
         setInputText(preset.text);
@@ -172,22 +189,60 @@ export function ReviewStudioPage() {
           pack: preset.pack,
           piiMaskEnabled: true,
         });
+        baseReview = res;
         setReview(res);
         setQTone(res.hinglishMode ? 'hinglish' : 'en');
         setReplyInput('');
         setPrimaryTab('brief_v1');
-        return;
       }
-    }
-
-    if (rawQueryText) {
+    } else if (rawQueryText) {
       setInputText(rawQueryText);
       setActivePresetId(null);
       const res = reviewBriefDeterministic(rawQueryText, { pack: 'website', piiMaskEnabled: true });
+      baseReview = res;
       setReview(res);
       setQTone(res.hinglishMode ? 'hinglish' : 'en');
       setPrimaryTab('brief_v1');
     }
+
+    // Improvement 1: Automatic 1-Click Collapse when returning from `/reply#...` with `#reply=ufr1...`
+    if (currentHash.includes('ufr1.')) {
+      const verified = verifySignedClientReplyReceipt(currentHash);
+      if (verified.ok) {
+        const savedMatch = loadDrafts().find((d) => d.id === verified.payload.reviewId);
+        const targetReview = savedMatch ?? baseReview ?? review;
+        try {
+          const { updatedReview, diff } = applyClientReply(targetReview, verified.token);
+          setReview(updatedReview);
+          if (savedMatch) {
+            setInputText(savedMatch.scan.originalText);
+            setPack(savedMatch.pack);
+            saveDraft(updatedReview);
+            window.dispatchEvent(new Event('unfog-drafts-updated'));
+          }
+          setPrimaryTab('brief_v2');
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
+          notify(
+            `1-Click Signed Reply Verified: ${diff.resolved.length} item${
+              diff.resolved.length === 1 ? '' : 's'
+            } collapsed -> Brief v${updatedReview.version} (Gate: ${updatedReview.gate.status})!`
+          );
+          scrollToWorkspace();
+          return;
+        } catch (err) {
+          notify(err instanceof Error ? err.message : 'Failed to apply signed reply.');
+        }
+      } else if (verified.hasTokenAttempt) {
+        notify(verified.error);
+      }
+    } else if (baseReview && draftId) {
+      notify(`Loaded local draft "${baseReview.title}" (v${baseReview.version}).`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   const recomputeReview = (nextItems: VerifiedReviewItem[], nextTitle = review.title) => {
@@ -253,11 +308,16 @@ export function ReviewStudioPage() {
     } else {
       setPrimaryTab('brief_v1');
       setBriefSubView('compiled');
+      const contraNote =
+        (result.scan.contradictions?.length ?? 0) > 0
+          ? ` · ${result.scan.contradictions!.length} contradiction flagged`
+          : '';
       notify(
-        `Reviewed in ${result.processingMs}ms · Gate: ${result.gate.status}${result.scan.redactions.length > 0
-          ? ` · ${result.scan.redactions.length} PII masked`
-          : ''
-        }`
+        `Reviewed in ${result.processingMs}ms · Gate: ${result.gate.status}${
+          result.scan.redactions.length > 0
+            ? ` · ${result.scan.redactions.length} PII masked`
+            : ''
+        }${contraNote}`
       );
     }
   };
@@ -332,12 +392,13 @@ export function ReviewStudioPage() {
     const nextItems = review.items.map((i) =>
       i.id === item.id
         ? {
-          ...i,
-          summary: editSummary.trim() || i.summary,
-          label: editLabel,
-          blocking: editLabel === 'CONFIRMED' ? false : editBlocking,
-          source: 'user' as const,
-        }
+            ...i,
+            summary: editSummary.trim() || i.summary,
+            label: editLabel,
+            blocking: editLabel === 'CONFIRMED' ? false : editBlocking,
+            isContradiction: editLabel === 'CONFIRMED' ? false : i.isContradiction,
+            source: 'user' as const,
+          }
         : i
     );
     recomputeReview(nextItems);
@@ -460,17 +521,26 @@ export function ReviewStudioPage() {
   const handleApplyReply = (overrideReply?: string) => {
     const textToApply = (overrideReply ?? replyInput).trim();
     if (textToApply.length < 2) {
-      notify('Paste the client reply first (e.g., "1A, 2B, budget is Rs 18,000").');
+      notify(
+        'Paste the client reply or signed receipt token first (e.g., "1A, 2B" or "ufr1...").'
+      );
       return;
     }
-    const { updatedReview, diff } = applyClientReply(review, textToApply);
-    setReview(updatedReview);
-    setReplyInput('');
-    setPrimaryTab('brief_v2');
-    notify(
-      `Compiled Brief v${updatedReview.version}: ${diff.resolved.length} item${diff.resolved.length === 1 ? '' : 's'
-      } collapsed to CONFIRMED · Gate is now ${updatedReview.gate.status}!`
-    );
+    try {
+      const { updatedReview, diff } = applyClientReply(review, textToApply);
+      setReview(updatedReview);
+      setReplyInput('');
+      setPrimaryTab('brief_v2');
+      notify(
+        `Compiled Brief v${updatedReview.version}${
+          diff.viaSignedLink ? ' (Signed Link Verified)' : ''
+        }: ${diff.resolved.length} item${
+          diff.resolved.length === 1 ? '' : 's'
+        } collapsed to CONFIRMED · Gate is now ${updatedReview.gate.status}!`
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Invalid signed reply token.');
+    }
   };
 
   const filteredItems = useMemo(() => {
@@ -481,25 +551,49 @@ export function ReviewStudioPage() {
     });
   }, [review.items, findingFilter]);
 
-  const formattedQuestionText = useMemo(
-    () => formatQuestionPack(review.questions, qFormat, qTone, review.title),
-    [review.questions, qFormat, qTone, review.title]
+  // Shareable Zero-Account Client Answer Link (/reply#ufq1...)
+  const shareableLink = useMemo(
+    () => buildClientAnswerLink(review, { tone: qTone }),
+    [review, qTone]
   );
+
+  const formattedQuestionText = useMemo(
+    () =>
+      formatQuestionPack(
+        review.questions,
+        qFormat,
+        qTone,
+        review.title,
+        shareableLink?.fullUrl
+      ),
+    [review.questions, qFormat, qTone, review.title, shareableLink]
+  );
+
+  // Compiled GO-Gated Scope Freeze & Statement of Work (SOW)
+  const compiledSow = useMemo(
+    () =>
+      compileScopeFreezeSow(review, {
+        freelancerName: sowFreelancerName,
+        clientName: sowClientName,
+      }),
+    [review, sowFreelancerName, sowClientName]
+  );
+
+  const sowMarkdown = useMemo(() => exportSowAsMarkdown(compiledSow), [compiledSow]);
 
   const activePresetObj = SAMPLE_PRESETS.find((p) => p.id === activePresetId);
 
-  // Determine which pipeline stage is highlighted yellow in the right REVIEW PIPELINE card
   const highlightedPipelineIdx = isRunning
     ? loadingStage
     : review.gate.status === 'HOLD'
-      ? 2 // 03 VERIFY highlighted in yellow when HOLD (matching reference screenshot!)
-      : 3; // 04 COMPILE highlighted when GO
+      ? 2
+      : 3;
 
   const pipelineSteps = [
     {
       num: '01',
       title: 'SCAN',
-      sub: 'Parse & clean request',
+      sub: 'PII, thread & Hindi scan',
       onClick: () => {
         setPrimaryTab('brief_v1');
         setBriefSubView('findings');
@@ -509,7 +603,7 @@ export function ReviewStudioPage() {
     {
       num: '02',
       title: 'EXTRACT',
-      sub: 'Pull key requirements',
+      sub: 'Hybrid AI + rules',
       onClick: () => {
         setPrimaryTab('brief_v1');
         setBriefSubView('findings');
@@ -519,7 +613,7 @@ export function ReviewStudioPage() {
     {
       num: '03',
       title: 'VERIFY',
-      sub: 'Deterministic checks',
+      sub: 'Receipts & conflicts',
       onClick: () => {
         setPrimaryTab('brief_v1');
         setBriefSubView('audit');
@@ -529,14 +623,76 @@ export function ReviewStudioPage() {
     {
       num: '04',
       title: 'COMPILE',
-      sub: 'Build brief + next steps',
+      sub: 'Brief, Link & SOW',
       onClick: () => {
-        setPrimaryTab('brief_v1');
+        setPrimaryTab(review.gate.status === 'GO' ? 'sow' : 'brief_v1');
         setBriefSubView('compiled');
         scrollToWorkspace();
       },
     },
   ];
+
+  const handleOpenClientFormAndSaveDraft = () => {
+    // Auto-save current draft locally so 1-click return link `/app?draft=<id>#reply=...` finds it immediately
+    saveDraft(review);
+    window.dispatchEvent(new Event('unfog-drafts-updated'));
+  };
+
+  const renderShareableLinkBanner = () => {
+    if (!shareableLink) return null;
+    return (
+      <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#0B0B0B] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+        <div className="bg-[#161619] text-[#ECECEF] px-4 py-2 border-b-2 border-[#0B0B0B] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+          <span className="inline-flex items-center gap-1.5">
+            <Link2 className="w-3.5 h-3.5 text-[#FFD400]" />
+            ~/stateless_client_link.url &mdash; Zero-Account Signed Answer Link
+          </span>
+          <span className="bg-[#3CD07A] text-[#0B0B0B] font-bold px-2 py-0.5 rounded-[3px] text-[10px]">
+            ZERO DB · PII MASKED
+          </span>
+        </div>
+        <div className="p-4 space-y-3">
+          <p className="text-xs sm:text-sm font-medium text-[#18181B]">
+            Send this stateless link to your client on WhatsApp or email. They tap{' '}
+            <strong>A / B / C</strong> (or pick an exact date/budget) on mobile and generate a{' '}
+            <strong>1-Click Signed Collapse Receipt</strong> — zero login, zero formatting errors.
+          </p>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              type="text"
+              readOnly
+              value={shareableLink.fullUrl}
+              aria-label="Shareable Client Answer Link"
+              className="flex-1 bg-[#FFFFFF] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[5px] px-3 py-2 font-mono text-xs"
+            />
+            <BrutalButton
+              variant="yellow"
+              size="sm"
+              onClick={() => {
+                handleOpenClientFormAndSaveDraft();
+                handleCopy(shareableLink.fullUrl, 'share-client-url', 'Shareable Client Answer Link');
+              }}
+            >
+              {copiedKey === 'share-client-url' ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              Copy Client Link
+            </BrutalButton>
+            <Link
+              to={shareableLink.relativeUrl}
+              onClick={handleOpenClientFormAndSaveDraft}
+              className="inline-flex items-center justify-center gap-1.5 bg-[#161619] hover:bg-[#27272A] text-[#FFD400] font-mono text-xs font-bold uppercase px-3.5 py-2 border-2 border-[#0B0B0B] shadow-[4px_4px_0_#000000] brutal-press-sm"
+            >
+              <span>Preview Form</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const renderCompiledBriefContent = () => (
     <div className="space-y-5">
@@ -587,6 +743,14 @@ export function ReviewStudioPage() {
                   <Copy className="w-3.5 h-3.5" />
                 )}
                 Copy Brief
+              </BrutalButton>
+              <BrutalButton
+                variant="green"
+                size="sm"
+                onClick={() => setPrimaryTab('sow')}
+              >
+                <FileCheck2 className="w-3.5 h-3.5" />
+                Scope Freeze SOW
               </BrutalButton>
               <BrutalButton
                 variant="white"
@@ -678,6 +842,11 @@ export function ReviewStudioPage() {
                               >
                                 {line.label}
                               </span>
+                              {line.provenanceLabel ? (
+                                <span className="font-mono text-[10px] font-semibold bg-[#0E0E10] text-[#FFD400] px-1.5 py-0.5 rounded-[3px] border border-[#32323B]">
+                                  {line.provenanceLabel}
+                                </span>
+                              ) : null}
                               {isLineEditing ? (
                                 <div className="flex flex-wrap items-center gap-1.5 w-full mt-1">
                                   <input
@@ -719,7 +888,12 @@ export function ReviewStudioPage() {
                               </button>
                             ) : null}
                           </div>
-                          {line.quote ? (
+                          {line.competingQuote && line.quote ? (
+                            <div className="font-mono text-[11px] text-[#EC5B82] pl-1">
+                              competing quotes: &ldquo;{line.competingQuote}&rdquo; vs &ldquo;
+                              {line.quote}&rdquo;
+                            </div>
+                          ) : line.quote ? (
                             <div className="font-mono text-[11px] text-[#A1A1AA] pl-1">
                               receipt: &ldquo;{line.quote}&rdquo;
                               {line.fromReply ? (
@@ -818,7 +992,6 @@ export function ReviewStudioPage() {
 
   return (
     <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
-      {/* FIXED SUPPLIED BACKGROUND IMAGE (Same Moon + Mountains + Yellow Diagonal Beam) */}
       <div
         className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
@@ -847,31 +1020,27 @@ export function ReviewStudioPage() {
 
       {/* MAIN STUDIO POSTER CONTAINER */}
       <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 pb-10 space-y-6">
-        {/* ABOVE-THE-FOLD WORKBENCH STAGE — Fits 100vh Poster Frame Matching Reference 1:1 */}
+        {/* ABOVE-THE-FOLD WORKBENCH STAGE */}
         <div className="relative lg:min-h-[calc(100vh-94px)] px-2 sm:px-5 pt-3.5 pb-3.5 flex flex-col justify-between gap-3">
-          {/* Top-Left White Corner Bracket */}
           <div
             className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#ECECEC]"
             aria-hidden="true"
           />
-          {/* Top-Right Black Corner Bracket (Sits Over Yellow Beam) */}
           <div
             className="pointer-events-none hidden sm:block absolute top-1 right-0 w-6 h-6 border-t-2 border-r-2 border-[#0B0B0B]"
             aria-hidden="true"
           />
 
-          {/* STUDIO HEADER ROW — Exact 1:1 Reference Layout */}
+          {/* STUDIO HEADER ROW */}
           <div className="space-y-1.5">
-            {/* Eyebrow */}
             <div className="font-mono text-[12px] sm:text-[13px] leading-[1.35] pl-1">
               <div className="text-[#F0A824] font-semibold uppercase tracking-wider">
                 FIG. 02 // REVIEW STUDIO
               </div>
-              <div className="text-[#D8D8E0]">Core Brief Analysis Workbench</div>
+              <div className="text-[#D8D8E0]">Core Brief Analysis &amp; Scope Freeze Workbench</div>
             </div>
 
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-0.5">
-              {/* Left: UNFOG / REVIEW STUDIO + Slanted Yellow Ribbon */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-7">
                 <div>
                   <h1 className="select-none leading-[0.9]">
@@ -899,19 +1068,17 @@ export function ReviewStudioPage() {
 
                   <div className="mt-1.5 inline-block -rotate-[1.3deg] bg-[#FFD400] px-3.5 py-1 shadow-[5px_5px_0_#0B0B0B]">
                     <span className="font-banner italic font-black uppercase text-[11.5px] sm:text-[13px] tracking-[0.02em] text-[#0B0B0B]">
-                      PASTE &middot; VERIFY &middot; COMPILE &middot; RESPOND
+                      PASTE &middot; VERIFY &middot; LINK &middot; FREEZE SOW
                     </span>
                   </div>
                 </div>
 
-                {/* Center Subtitle Copy */}
-                <p className="font-sans text-[14px] sm:text-[15px] text-[#ECECF0] leading-[1.45] max-w-[265px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-                  Turn messy client requests into a verified, actionable brief with deterministic
-                  checks.
+                <p className="font-sans text-[14px] sm:text-[15px] text-[#ECECF0] leading-[1.45] max-w-[275px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+                  Paste raw WhatsApp/email threads (EN, Hinglish, हिंदी) to detect contradictions,
+                  share a 1-tap client link, and freeze a signable SOW.
                 </p>
               </div>
 
-              {/* Right Action Buttons: SAVE LOCAL DRAFT + TEST HALLUCINATION SUITE */}
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <button
                   type="button"
@@ -937,9 +1104,7 @@ export function ReviewStudioPage() {
 
           {/* MIDDLE WORKBENCH ROW: client_request.txt (Left 9 cols) + REVIEW PIPELINE (Right 3 cols) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            {/* LEFT: client_request.txt Cream Terminal */}
             <div className="lg:col-span-9 bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex flex-col">
-              {/* Dark Titlebar */}
               <div className="bg-[#161619] text-[#ECECEF] px-4 py-2.5 border-b-2 border-[#0B0B0B] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
@@ -948,7 +1113,7 @@ export function ReviewStudioPage() {
                     <span className="w-3 h-3 rounded-full bg-[#38D97A]" />
                   </div>
                   <span className="font-mono text-[12.5px] sm:text-[13px] text-[#ECECEF] truncate">
-                    client_request.txt &mdash; Paste Client Request (WhatsApp, DM, or Email)
+                    client_request.txt &mdash; Paste Raw WhatsApp Thread, Email, or Hindi/Hinglish DM
                   </span>
                 </div>
                 <span className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-[#FFD400] shrink-0">
@@ -956,11 +1121,9 @@ export function ReviewStudioPage() {
                 </span>
               </div>
 
-              {/* Cream Input Body */}
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
-                {/* SOURCE Preset Row */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-cinema font-bold text-[14px] uppercase tracking-[0.05em] text-[#0B0B0B] mr-1">
                       SOURCE:
                     </span>
@@ -971,7 +1134,7 @@ export function ReviewStudioPage() {
                           key={btn.presetId}
                           type="button"
                           onClick={() => handleLoadPreset(btn.presetId)}
-                          className={`font-sans text-[12.5px] font-bold px-3.5 py-1.5 rounded-[5px] border-2 border-[#0B0B0B] cursor-pointer transition-all ${
+                          className={`font-sans text-[12px] font-bold px-3 py-1.5 rounded-[5px] border-2 border-[#0B0B0B] cursor-pointer transition-all ${
                             isActive
                               ? 'bg-[#FFD400] text-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
                               : 'bg-[#18181B] text-[#F4F4F5] hover:bg-[#27272A]'
@@ -983,7 +1146,6 @@ export function ReviewStudioPage() {
                     })}
                   </div>
 
-                  {/* Compact Pack Selector */}
                   <div className="flex items-center gap-1.5">
                     <label
                       htmlFor="pack-select"
@@ -1006,7 +1168,6 @@ export function ReviewStudioPage() {
                   </div>
                 </div>
 
-                {/* Dark Rounded Textarea */}
                 <div>
                   <label htmlFor="client-request-input" className="sr-only">
                     Client request message
@@ -1019,15 +1180,13 @@ export function ReviewStudioPage() {
                       setInputText(e.target.value);
                       setActivePresetId(null);
                     }}
-                    placeholder='Paste one messy WhatsApp, DM, or email message... e.g. "need a modern website for my bakery ASAP. Home, Menu, Contact pages. I will send the photos."'
+                    placeholder='Paste raw WhatsApp/email thread or DM (EN, Hinglish, or Devanagari हिंदी)...'
                     className="w-full min-h-[108px] p-4 bg-[#121214] text-[#F4F4F5] rounded-[6px] border-2 border-[#0B0B0B] font-mono text-[13.5px] sm:text-[14px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#FFD400] resize-y"
                   />
                 </div>
 
-                {/* Bottom Checkboxes + RUN REVIEW -> Button */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
                   <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-                    {/* MASK PII */}
                     <button
                       type="button"
                       onClick={() => setPiiMaskEnabled((p) => !p)}
@@ -1044,7 +1203,6 @@ export function ReviewStudioPage() {
                       </span>
                     </button>
 
-                    {/* RUN RECEIPT VERIFICATION */}
                     <button
                       type="button"
                       onClick={() => {
@@ -1061,13 +1219,12 @@ export function ReviewStudioPage() {
                       <span>RUN RECEIPT VERIFICATION</span>
                     </button>
 
-                    {/* GENERATE A/B/C QUESTIONS */}
                     <button
                       type="button"
                       onClick={() => {
                         setAutoGenQuestions((p) => !p);
                         if (!autoGenQuestions) {
-                          notify('A/B/C Collapse Question generation enabled.');
+                          notify('A/B/C Collapse Question & Client Link generation enabled.');
                         }
                       }}
                       className="inline-flex items-center gap-2 font-cinema font-bold text-[14px] uppercase tracking-[0.04em] text-[#0B0B0B] cursor-pointer"
@@ -1079,20 +1236,19 @@ export function ReviewStudioPage() {
                       >
                         {autoGenQuestions ? <Check className="w-3 h-3 stroke-[2.8]" /> : null}
                       </span>
-                      <span>GENERATE A/B/C QUESTIONS</span>
+                      <span>CLIENT LINK + A/B/C</span>
                     </button>
 
-                    {/* Serverless AI / Rules Mode Pill */}
                     <button
                       type="button"
                       onClick={() => setPreferAi((p) => !p)}
-                      title="Toggle serverless LLM extraction (always verified by deterministic code)"
+                      title="Toggle serverless Hybrid LLM extraction with retry + circuit-breaker fallback"
                       className={`inline-flex items-center gap-1 font-mono text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-[4px] border border-[#0B0B0B] cursor-pointer ${
                         preferAi ? 'bg-[#FFD400]/50 text-[#0B0B0B]' : 'bg-[#E4E4E7] text-[#3F3F46]'
                       }`}
                     >
                       <Sparkles className="w-3 h-3" />
-                      {preferAi ? 'AI+RULES' : 'RULES ONLY'}
+                      {preferAi ? 'HYBRID AI+CB' : 'RULES ONLY'}
                     </button>
                   </div>
 
@@ -1111,7 +1267,6 @@ export function ReviewStudioPage() {
 
             {/* RIGHT: REVIEW PIPELINE Card */}
             <div className="lg:col-span-3 bg-[#161619] text-[#FFFFFF] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] p-3.5 flex flex-col justify-between gap-2.5">
-              {/* Header: Yellow Badge + Hazard Stripe Block */}
               <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#2E2E34]">
                 <span className="inline-block bg-[#FFD400] text-[#0B0B0B] font-cinema font-bold text-[13.5px] uppercase tracking-[0.05em] px-3 py-0.5 rounded-[3px] border border-[#0B0B0B]">
                   REVIEW PIPELINE
@@ -1122,11 +1277,12 @@ export function ReviewStudioPage() {
                 />
               </div>
 
-              {/* 4 Vertical Numbered Pipeline Stages */}
               <div className="flex-1 flex flex-col justify-between gap-1.5">
                 {pipelineSteps.map((step, idx) => {
                   const isHighlighted = idx === highlightedPipelineIdx;
-                  const isDone = isRunning ? idx < loadingStage : idx < highlightedPipelineIdx || review.gate.status === 'GO';
+                  const isDone = isRunning
+                    ? idx < loadingStage
+                    : idx < highlightedPipelineIdx || review.gate.status === 'GO';
                   return (
                     <button
                       key={step.num}
@@ -1166,7 +1322,6 @@ export function ReviewStudioPage() {
                         </div>
                       </div>
 
-                      {/* Status Indicator on Right */}
                       {isHighlighted ? (
                         <RotateCw
                           className={`w-4 h-4 stroke-[2.5] text-[#0B0B0B] shrink-0 ${
@@ -1189,7 +1344,6 @@ export function ReviewStudioPage() {
 
           {/* FULL-WIDTH GATE STATUS BAR */}
           <div className="bg-[#161619] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] px-4 sm:px-6 py-3 flex flex-col lg:flex-row items-center justify-between gap-4">
-            {/* Left Gate Pill */}
             <div className="flex flex-wrap items-center gap-3">
               <span
                 className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-[6px] border-2 border-[#0B0B0B] font-cinema font-extrabold text-[18px] sm:text-[20px] uppercase tracking-[0.03em] shadow-[3px_3px_0_#000000] ${
@@ -1201,18 +1355,16 @@ export function ReviewStudioPage() {
                 <CheckCircle2 className="w-5 h-5 stroke-[2.3] shrink-0" />
                 <span>
                   {review.gate.status === 'GO'
-                    ? 'GATE: GO (READY TO BUILD)'
+                    ? 'GATE: GO (READY TO FREEZE SOW)'
                     : `GATE: HOLD (${review.gate.blockingCount} BLOCKING)`}
                 </span>
               </span>
             </div>
 
-            {/* Center Gate Explanation */}
             <p className="font-sans text-[13.5px] sm:text-[14.5px] text-[#E4E4E7] text-center lg:text-left max-w-md leading-snug">
               {review.gate.reason}
             </p>
 
-            {/* Right 3 Counter Tiles: CONFIRMED (Green) | UNCLEAR (Yellow) | MISSING (Pink) */}
             <div className="flex items-center gap-3 shrink-0">
               <span className="hidden xl:inline-block w-[1px] h-10 bg-[#34343C] mr-1" aria-hidden="true" />
 
@@ -1272,13 +1424,13 @@ export function ReviewStudioPage() {
             </div>
           </div>
 
-          {/* BOTTOM CREAM-IVORY 4-TAB SWITCHER BAR — Exact 1:1 Reference Match */}
+          {/* BOTTOM CREAM-IVORY 5-TAB SWITCHER BAR */}
           <div
-            className="bg-[#F2ECE1] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-3 sm:px-5 py-2"
+            className="bg-[#F2ECE1] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-3 sm:px-4 py-2"
             role="tablist"
             aria-label="Review Studio Output Views"
           >
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 items-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 items-center">
               {(
                 [
                   {
@@ -1293,13 +1445,18 @@ export function ReviewStudioPage() {
                   },
                   {
                     id: 'questions',
-                    label: 'A/B/C QUESTIONS',
+                    label: 'CLIENT LINK & A/B/C',
                     icon: MessageSquareMore,
                   },
                   {
                     id: 'reply',
                     label: 'REPLY LOOP',
                     icon: RefreshCw,
+                  },
+                  {
+                    id: 'sow',
+                    label: 'SCOPE FREEZE SOW',
+                    icon: FileCheck2,
                   },
                 ] as const
               ).map((tab, idx) => {
@@ -1309,7 +1466,7 @@ export function ReviewStudioPage() {
                   <div key={tab.id} className="flex items-center">
                     {idx > 0 ? (
                       <span
-                        className="hidden lg:inline-block w-[1.5px] h-6 bg-[#0B0B0B]/30 mr-3 shrink-0"
+                        className="hidden lg:inline-block w-[1.5px] h-6 bg-[#0B0B0B]/30 mr-2.5 shrink-0"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -1321,14 +1478,14 @@ export function ReviewStudioPage() {
                         setPrimaryTab(tab.id);
                         scrollToWorkspace();
                       }}
-                      className={`w-full inline-flex items-center justify-center gap-2 font-cinema font-bold text-[15px] uppercase tracking-[0.04em] px-4 py-2 rounded-[6px] cursor-pointer transition-all ${
+                      className={`w-full inline-flex items-center justify-center gap-1.5 font-cinema font-bold text-[14.5px] uppercase tracking-[0.04em] px-3 py-2 rounded-[6px] cursor-pointer transition-all ${
                         isActive
                           ? 'bg-[#FFD400] text-[#0B0B0B] border-[1.5px] border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B]'
                           : 'bg-transparent hover:bg-[#0B0B0B]/5 text-[#0B0B0B] border-[1.5px] border-transparent'
                       }`}
                     >
                       <Icon className="w-4 h-4 stroke-[2.2] shrink-0" />
-                      <span>{tab.label}</span>
+                      <span className="truncate">{tab.label}</span>
                     </button>
                   </div>
                 );
@@ -1362,7 +1519,6 @@ export function ReviewStudioPage() {
                 {/* TAB 1: COMPILED BRIEF (v1) + FINDINGS + AUDIT SUB-SWITCHER */}
                 {primaryTab === 'brief_v1' ? (
                   <div className="space-y-4">
-                    {/* Sub-view Bar */}
                     <div className="bg-[#161619] border-2 border-[#ECE7DC] rounded-[8px] p-2 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
                         <button
@@ -1554,6 +1710,17 @@ export function ReviewStudioPage() {
                                         {CATEGORY_META[item.category].shortLabel}
                                       </span>
                                       <SourceBadge source={item.source} />
+                                      {item.provenance ? (
+                                        <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-[#0E0E10] text-[#FFD400] border border-[#FFD400]/45">
+                                          {item.provenance.label}
+                                        </span>
+                                      ) : null}
+                                      {item.isContradiction ? (
+                                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#FFD400] text-[#0B0B0B] border border-[#0B0B0B]">
+                                          <GitCompareArrows className="w-3 h-3" />
+                                          CONTRADICTION
+                                        </span>
+                                      ) : null}
                                       {item.blocking && item.label !== 'CONFIRMED' ? (
                                         <span className="font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#EC5B82] text-[#0B0B0B] border border-[#0B0B0B]">
                                           BLOCKING
@@ -1653,7 +1820,33 @@ export function ReviewStudioPage() {
                                     </p>
                                   )}
 
-                                  {item.quote ? (
+                                  {item.isContradiction && item.competingQuote && item.quote ? (
+                                    <div className="bg-[#0E0E10] rounded-[6px] border-2 border-[#EC5B82] p-3 font-mono text-xs space-y-1.5">
+                                      <div className="text-[#EC5B82] font-bold uppercase text-[10.5px]">
+                                        Competing Client Quotes (Both Verified Verbatim):
+                                      </div>
+                                      <div className="flex flex-wrap items-center justify-between gap-2 text-[#E4E4E7]">
+                                        <span>
+                                          <strong>1st:</strong> &ldquo;{item.competingQuote}&rdquo;
+                                        </span>
+                                        {item.competingProvenance ? (
+                                          <span className="text-[10px] bg-[#222228] text-[#FFD400] px-1.5 py-0.5 rounded-[3px]">
+                                            {item.competingProvenance.label}
+                                          </span>
+                                        ) : null}
+                                      </div>
+                                      <div className="flex flex-wrap items-center justify-between gap-2 text-[#FFD400]">
+                                        <span>
+                                          <strong>2nd:</strong> &ldquo;{item.quote}&rdquo;
+                                        </span>
+                                        {item.provenance ? (
+                                          <span className="text-[10px] bg-[#222228] text-[#FFD400] px-1.5 py-0.5 rounded-[3px]">
+                                            {item.provenance.label}
+                                          </span>
+                                        ) : null}
+                                      </div>
+                                    </div>
+                                  ) : item.quote ? (
                                     <div className="bg-[#0E0E10] text-[#F5F5F0] rounded-[5px] border border-[#32323B] px-3 py-2 font-mono text-xs flex flex-wrap items-center justify-between gap-2">
                                       <span>
                                         <strong className="uppercase text-[#FFD400]">
@@ -1710,9 +1903,9 @@ export function ReviewStudioPage() {
                         <div className="p-5 space-y-4">
                           <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0E0E10] text-[#F5F5F0] rounded-[6px] border border-[#32323B] p-3.5">
                             <div className="text-xs font-mono leading-relaxed max-w-md">
-                              Every candidate item (AI or rule) is checked verbatim against the
-                              masked request after case/whitespace normalization. Invented quotes
-                              are demoted automatically.
+                              Every candidate item (AI or rule) is checked verbatim via{' '}
+                              <code>findExactReceiptSpan()</code> with message-level line provenance.
+                              Invented quotes are demoted automatically.
                             </div>
                             <BrutalButton
                               variant="pink"
@@ -1738,6 +1931,11 @@ export function ReviewStudioPage() {
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <span className="font-bold">{entry.title}</span>
                                     <SourceBadge source={entry.source} />
+                                    {entry.provenanceLabel ? (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded-[3px] bg-[#1C1C22] text-[#FFD400] border border-[#383842]">
+                                        {entry.provenanceLabel}
+                                      </span>
+                                    ) : null}
                                   </div>
                                   <div className="flex items-center gap-1.5">
                                     {entry.candidateLabel !== entry.finalLabel ? (
@@ -1790,8 +1988,8 @@ export function ReviewStudioPage() {
                         <p className="text-sm text-[#D4D4DC] leading-relaxed">
                           Brief v1 keeps all {review.gate.blockingCount} unverified decisions marked{' '}
                           <strong className="text-[#FFD400]">&ldquo;To be confirmed&rdquo;</strong>.
-                          Send the A/B/C Questions to your client and apply their reply in the Reply
-                          Loop — or click below to test with a realistic client reply right now.
+                          Share the Zero-Account Client Answer Link (`/reply#...`) or apply a reply
+                          below.
                         </p>
                         <div className="flex flex-wrap gap-3 pt-1">
                           {activePresetObj?.sampleReply ? (
@@ -1807,10 +2005,10 @@ export function ReviewStudioPage() {
                           <BrutalButton
                             variant="white"
                             size="md"
-                            onClick={() => setPrimaryTab('reply')}
+                            onClick={() => setPrimaryTab('questions')}
                           >
-                            <RefreshCw className="w-4 h-4" />
-                            Open Reply Loop
+                            <Link2 className="w-4 h-4" />
+                            Get Client Answer Link
                           </BrutalButton>
                         </div>
                       </div>
@@ -1825,6 +2023,7 @@ export function ReviewStudioPage() {
                             <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] flex items-center justify-between">
                               <span className="font-mono text-xs text-[#ECECEF]">
                                 ~/diff_v{diff.fromVersion}_to_v{diff.toVersion}.patch
+                                {diff.viaSignedLink ? ' (SIGNED LINK COLLAPSE)' : ''}
                               </span>
                               <span className="font-mono text-[10px] font-bold bg-[#3CD07A] text-[#0B0B0B] px-2.5 py-0.5 rounded-[3px]">
                                 {diff.previousGate.status} -&gt; {diff.newGate.status}
@@ -1862,12 +2061,14 @@ export function ReviewStudioPage() {
                   </div>
                 ) : null}
 
-                {/* TAB 3: ONE-TAP A/B/C COLLAPSE QUESTION PACK */}
+                {/* TAB 3: ZERO-ACCOUNT SHAREABLE LINK + ONE-TAP A/B/C QUESTION PACK */}
                 {primaryTab === 'questions' ? (
                   <div className="space-y-4">
+                    {renderShareableLinkBanner()}
+
                     <div className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
                       <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] font-mono text-xs text-[#ECECEF]">
-                        ~/question_pack.md &mdash; Prioritised Blocking-First A/B/C Questions
+                        ~/question_pack.md &mdash; Prioritised Blocking-First A/B/C Questions + Link
                       </div>
                       <div className="p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1916,7 +2117,7 @@ export function ReviewStudioPage() {
                                   : 'bg-[#0E0E10] text-[#F5F7F0] border-[#32323B]'
                               }`}
                             >
-                              Hinglish
+                              Hinglish / हिंदी
                             </button>
                           </div>
                         </div>
@@ -1933,13 +2134,14 @@ export function ReviewStudioPage() {
                           <BrutalButton
                             variant="yellow"
                             size="md"
-                            onClick={() =>
+                            onClick={() => {
+                              handleOpenClientFormAndSaveDraft();
                               handleCopy(
                                 formattedQuestionText,
                                 'question-pack',
                                 `${qFormat.toUpperCase()} Question Pack`
-                              )
-                            }
+                              );
+                            }}
                           >
                             {copiedKey === 'question-pack' ? (
                               <Check className="w-4 h-4" />
@@ -1960,8 +2162,17 @@ export function ReviewStudioPage() {
 
                     <div className="space-y-3">
                       {review.questions.length === 0 ? (
-                        <div className="rounded-[8px] border-2 border-[#0B0B0B] bg-[#3CD07A] text-[#0B0B0B] p-5 font-mono text-sm font-bold">
-                          Zero open questions remain — every decision has a verified receipt!
+                        <div className="rounded-[8px] border-2 border-[#0B0B0B] bg-[#3CD07A] text-[#0B0B0B] p-5 font-mono text-sm font-bold flex flex-wrap items-center justify-between gap-3">
+                          <span>
+                            Zero open questions remain — every decision has a verified receipt!
+                          </span>
+                          <BrutalButton
+                            variant="black"
+                            size="sm"
+                            onClick={() => setPrimaryTab('sow')}
+                          >
+                            Freeze SOW &rarr;
+                          </BrutalButton>
                         </div>
                       ) : (
                         review.questions.map((q) => (
@@ -1986,6 +2197,11 @@ export function ReviewStudioPage() {
                                   <span className="font-mono text-[10px] font-bold uppercase bg-[#0E0E10] text-[#F5F5F0] px-1.5 py-0.5 rounded-[3px] border border-[#32323B]">
                                     {CATEGORY_META[q.category].shortLabel}
                                   </span>
+                                  {q.isContradiction ? (
+                                    <span className="font-mono text-[10px] font-bold uppercase bg-[#FFD400] text-[#0B0B0B] px-1.5 py-0.5 rounded-[3px]">
+                                      CONTRADICTION
+                                    </span>
+                                  ) : null}
                                   {q.blocking ? (
                                     <span className="font-mono text-[10px] font-bold uppercase bg-[#EC5B82] text-[#0B0B0B] px-1.5 py-0.5 rounded-[3px]">
                                       BLOCKING FIRST
@@ -2018,22 +2234,28 @@ export function ReviewStudioPage() {
                   </div>
                 ) : null}
 
-                {/* TAB 4: REPLY LOOP (v1 -> v2 + DIFF) */}
+                {/* TAB 4: REPLY LOOP (SIGNED RECEIPT TOKEN OR FREE-TEXT -> BRIEF v2 + DIFF) */}
                 {primaryTab === 'reply' ? (
                   <div className="space-y-5">
+                    {renderShareableLinkBanner()}
+
                     <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#0B0B0B] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
                       <div className="bg-[#161619] text-[#ECECEF] px-4 py-2.5 border-b-2 border-[#0B0B0B] font-mono text-xs">
-                        ~/reply_loop.md &mdash; Paste Client Answers -&gt; Compile Brief v
-                        {review.version + 1} + Diff
+                        ~/reply_loop.md &mdash; Paste Signed Client Receipt (<code>ufr1...</code>)
+                        or Text Reply -&gt; Brief v{review.version + 1}
                       </div>
                       <div className="p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-sm font-bold">
-                            Paste the client&rsquo;s WhatsApp or email reply (option codes like{' '}
+                            Paste a{' '}
+                            <span className="font-mono bg-[#161619] text-[#3CD07A] px-1.5 py-0.5 rounded-[3px]">
+                              ufr1...
+                            </span>{' '}
+                            Signed Reply Receipt, option codes (
                             <span className="font-mono bg-[#161619] text-[#FFD400] px-1.5 py-0.5 rounded-[3px]">
                               1A, 2B
-                            </span>{' '}
-                            or natural English / Hinglish answers):
+                            </span>
+                            ), or natural English / Hinglish / हिंदी text:
                           </p>
                           {activePresetObj?.sampleReply ? (
                             <BrutalButton
@@ -2050,14 +2272,14 @@ export function ReviewStudioPage() {
                           rows={4}
                           value={replyInput}
                           onChange={(e) => setReplyInput(e.target.value)}
-                          placeholder='Example: "1A - launch by 25 Jan. 2A - display only + WhatsApp button, no online ordering. 3A - I will send all menu text and photos. Budget is Rs 20,000 with 2 revisions. Already have a domain on GoDaddy, host on Vercel."'
+                          placeholder='Paste signed receipt "[UNFOG SIGNED REPLY...]" or free text e.g. "1A - launch by 25 Jan. 2A - display only + WhatsApp button..."'
                           className="w-full p-3.5 bg-[#121214] text-[#F4F4F5] rounded-[6px] border-2 border-[#0B0B0B] font-mono text-xs sm:text-sm leading-relaxed"
                         />
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <span className="font-mono text-[11px] font-semibold text-[#27272A]">
-                            Every collapsed item stores the client&rsquo;s exact reply phrase as its
-                            new verified receipt.
+                            Signed <code>ufr1</code> tokens verify integrity &amp; collapse 100% of
+                            answered slots deterministically.
                           </span>
                           <BrutalButton
                             variant="yellow"
@@ -2077,12 +2299,285 @@ export function ReviewStudioPage() {
                           No client replies applied yet
                         </h3>
                         <p className="text-sm text-[#A1A1AA]">
-                          Copy the A/B/C Question Pack, send it to your client, and paste their
-                          answer above. UnFOG will collapse Missing/Unclear items into Confirmed
-                          receipts and generate Brief v2 + a patch diff.
+                          Share the Zero-Account Client Answer Link above (or copy the A/B/C
+                          Question Pack) to collapse HOLD into GO in one client round-trip.
                         </p>
                       </div>
                     ) : null}
+                  </div>
+                ) : null}
+
+                {/* TAB 5: GO-GATED SCOPE FREEZE & STATEMENT OF WORK (SOW) COMPILER */}
+                {primaryTab === 'sow' ? (
+                  <div className="space-y-5">
+                    {/* GO-Gate Lock / Provisional Warning Banner */}
+                    <div
+                      className={`rounded-[10px] border-[2.5px] border-[#0B0B0B] shadow-[6px_6px_0_#0B0B0B] p-4 sm:p-5 space-y-2.5 ${
+                        compiledSow.isGoLocked
+                          ? 'bg-[#3CD07A] text-[#0B0B0B]'
+                          : 'bg-[#F7C7CE] text-[#0B0B0B]'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-2 font-mono text-xs font-extrabold uppercase bg-[#0B0B0B] text-[#FFD400] px-3 py-1 rounded-[4px]">
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>{compiledSow.documentId}</span>
+                          <span>&middot;</span>
+                          <span>DIGEST:{compiledSow.integrityDigest}</span>
+                        </div>
+                        <span className="font-mono text-xs font-bold uppercase">
+                          v1: {compiledSow.v1Timestamp.slice(0, 10)} &rarr; v{compiledSow.version}:{' '}
+                          {compiledSow.latestTimestamp.slice(0, 10)}
+                        </span>
+                      </div>
+                      <h3 className="font-display font-extrabold text-xl sm:text-2xl leading-tight">
+                        {compiledSow.statusBanner}
+                      </h3>
+                      {!compiledSow.isGoLocked ? (
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <p className="text-xs sm:text-sm font-medium text-[#18181B] max-w-lg">
+                            UnFOG automatically isolated all {review.gate.missingCount} Missing and{' '}
+                            {review.gate.unclearCount} Unclear items into{' '}
+                            <strong>Section 2 (Out of Scope / Not Yet Agreed)</strong>. Resolve
+                            blockers via the Client Answer Link to unlock final GO-Locked sign-off.
+                          </p>
+                          <BrutalButton
+                            variant="yellow"
+                            size="sm"
+                            onClick={() => setPrimaryTab('questions')}
+                          >
+                            <Link2 className="w-3.5 h-3.5" />
+                            Send Client Link
+                          </BrutalButton>
+                        </div>
+                      ) : (
+                        <p className="text-xs sm:text-sm font-medium text-[#0B0B0B]">
+                          All blocking scope decisions carry verified client receipts. Ready to
+                          export as print-ready PDF or Markdown for client sign-off before writing
+                          code.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* SOW Party Names + One-Click PDF / Markdown Export Toolbar */}
+                    <div className="bg-[#161619] text-[#F5F7F0] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+                      <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                        <span>~/scope_freeze_sow_v{compiledSow.version}.pdf.md</span>
+                        <span className="text-[#FFD400] font-bold">
+                          RECEIPT-BACKED PRE-KICKOFF AGREEMENT
+                        </span>
+                      </div>
+
+                      <div className="p-5 space-y-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 border-b border-[#2E2E34]">
+                          <div>
+                            <label
+                              htmlFor="sow-client-name"
+                              className="font-mono text-[10px] font-bold uppercase text-[#A1A1AA] block mb-1"
+                            >
+                              Client / Sponsor Sign-Off Name
+                            </label>
+                            <input
+                              id="sow-client-name"
+                              type="text"
+                              value={sowClientName}
+                              onChange={(e) => setSowClientName(e.target.value)}
+                              className="w-full bg-[#0E0E10] text-[#FFFFFF] border border-[#383842] rounded-[5px] px-3 py-1.5 font-mono text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="sow-builder-name"
+                              className="font-mono text-[10px] font-bold uppercase text-[#A1A1AA] block mb-1"
+                            >
+                              Freelancer / Studio Sign-Off Name
+                            </label>
+                            <input
+                              id="sow-builder-name"
+                              type="text"
+                              value={sowFreelancerName}
+                              onChange={(e) => setSowFreelancerName(e.target.value)}
+                              className="w-full bg-[#0E0E10] text-[#FFFFFF] border border-[#383842] rounded-[5px] px-3 py-1.5 font-mono text-xs"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <BrutalButton
+                            variant="yellow"
+                            size="md"
+                            onClick={() => {
+                              const ok = triggerSowPdfPrint(compiledSow);
+                              if (!ok) {
+                                notify('Pop-up blocked — allow pop-ups to print/save SOW PDF.');
+                              } else {
+                                notify('Opened Print-Ready SOW PDF view.');
+                              }
+                            }}
+                          >
+                            <Printer className="w-4 h-4" />
+                            Export Print-Ready PDF
+                          </BrutalButton>
+
+                          <BrutalButton
+                            variant="white"
+                            size="md"
+                            onClick={() =>
+                              handleCopy(sowMarkdown, 'sow-md', 'Statement of Work Markdown')
+                            }
+                          >
+                            {copiedKey === 'sow-md' ? (
+                              <Check className="w-4 h-4" />
+                            ) : (
+                              <Copy className="w-4 h-4" />
+                            )}
+                            Copy SOW .md
+                          </BrutalButton>
+
+                          <BrutalButton
+                            variant="white"
+                            size="md"
+                            onClick={() =>
+                              handleDownloadFile(
+                                sowMarkdown,
+                                `${review.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sow-v${review.version}.md`,
+                                'text/markdown'
+                              )
+                            }
+                          >
+                            <Download className="w-4 h-4" />
+                            Download .sow.md
+                          </BrutalButton>
+                        </div>
+
+                        {/* 1. Confirmed Deliverables & Constraints Table */}
+                        <div className="space-y-2">
+                          <h4 className="font-cinema font-bold text-lg uppercase tracking-wider text-[#3CD07A]">
+                            1. Confirmed Deliverables &amp; Constraints ({compiledSow.confirmedRows.length})
+                          </h4>
+                          <div className="overflow-x-auto rounded-[6px] border border-[#34343C]">
+                            <table className="w-full text-left border-collapse text-xs">
+                              <thead>
+                                <tr className="bg-[#0E0E10] text-[#FFD400] font-mono uppercase text-[10.5px]">
+                                  <th className="p-2.5 border-b border-[#34343C]">#</th>
+                                  <th className="p-2.5 border-b border-[#34343C]">Scope Item</th>
+                                  <th className="p-2.5 border-b border-[#34343C]">
+                                    Verbatim Client Receipt
+                                  </th>
+                                  <th className="p-2.5 border-b border-[#34343C]">Provenance</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[#2A2A32]">
+                                {compiledSow.confirmedRows.length === 0 ? (
+                                  <tr>
+                                    <td
+                                      colSpan={4}
+                                      className="p-4 text-center font-mono text-[#A1A1AA]"
+                                    >
+                                      No confirmed receipts yet.
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  compiledSow.confirmedRows.map((row) => (
+                                    <tr key={row.itemId} className="bg-[#141418]">
+                                      <td className="p-2.5 font-mono text-[#A1A1AA]">
+                                        {row.index}
+                                      </td>
+                                      <td className="p-2.5">
+                                        <span className="font-mono text-[10px] bg-[#22222A] text-[#FFD400] px-1.5 py-0.5 rounded-[3px] mr-1.5">
+                                          {row.categoryLabel}
+                                        </span>
+                                        <strong>{row.title}</strong>
+                                        <div className="text-[#A1A1AA] mt-0.5">
+                                          {row.specification}
+                                        </div>
+                                      </td>
+                                      <td className="p-2.5 font-mono text-[#3CD07A]">
+                                        &ldquo;{row.verbatimReceipt}&rdquo;
+                                      </td>
+                                      <td className="p-2.5 font-mono text-[10.5px] text-[#D4D4DC] whitespace-nowrap">
+                                        <div className="font-bold text-[#FFFFFF]">
+                                          {row.versionTag}
+                                        </div>
+                                        <div>{row.provenanceTag}</div>
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        {/* 2. Out of Scope / Not Yet Agreed Guardrails */}
+                        <div className="space-y-2">
+                          <h4 className="font-cinema font-bold text-lg uppercase tracking-wider text-[#FFD400]">
+                            2. Out of Scope / Not Yet Agreed Guardrails (
+                            {compiledSow.outOfScopeItems.length})
+                          </h4>
+                          <div className="space-y-2">
+                            {compiledSow.outOfScopeItems.map((g) => (
+                              <div
+                                key={g.id}
+                                className="bg-[#0E0E10] rounded-[6px] border border-[#34343C] p-3 text-xs space-y-1"
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-[3px] text-[#0B0B0B] ${
+                                      g.kind === 'EXPLICIT_EXCLUSION'
+                                        ? 'bg-[#3CD07A]'
+                                        : g.kind === 'STANDARD_GUARDRAIL'
+                                          ? 'bg-[#E4E4E7]'
+                                          : 'bg-[#EC5B82]'
+                                    }`}
+                                  >
+                                    {g.kind.replace('_', ' ')}
+                                  </span>
+                                  <strong className="text-[#FFFFFF]">{g.title}</strong>
+                                  <span className="font-mono text-[10px] text-[#A1A1AA]">
+                                    ({g.categoryLabel})
+                                  </span>
+                                </div>
+                                <p className="text-[#D4D4DC] leading-relaxed">{g.detail}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 3. Clauses */}
+                        <div className="space-y-2">
+                          <h4 className="font-cinema font-bold text-lg uppercase tracking-wider text-[#ECECEF]">
+                            3. Revision Limit, Timeline &amp; Sign-Off Clauses
+                          </h4>
+                          <div className="grid grid-cols-1 gap-2.5 text-xs">
+                            <div className="bg-[#0E0E10] border border-[#34343C] rounded-[6px] p-3 space-y-1">
+                              <div className="font-mono font-bold text-[#FFD400]">
+                                3.1 Fee &amp; Revision Cap
+                              </div>
+                              <p className="text-[#E4E4E7] leading-relaxed">
+                                {compiledSow.clauses.feeAndRevisionClause}
+                              </p>
+                            </div>
+                            <div className="bg-[#0E0E10] border border-[#34343C] rounded-[6px] p-3 space-y-1">
+                              <div className="font-mono font-bold text-[#FFD400]">
+                                3.2 Timeline &amp; Asset Handover
+                              </div>
+                              <p className="text-[#E4E4E7] leading-relaxed">
+                                {compiledSow.clauses.timelineAndDependencyClause}
+                              </p>
+                            </div>
+                            <div className="bg-[#0E0E10] border border-[#34343C] rounded-[6px] p-3 space-y-1">
+                              <div className="font-mono font-bold text-[#FFD400]">
+                                3.3 Acceptance, Hosting &amp; Sign-Off
+                              </div>
+                              <p className="text-[#E4E4E7] leading-relaxed">
+                                {compiledSow.clauses.acceptanceAndSignoffClause}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 ) : null}
 
@@ -2090,7 +2585,9 @@ export function ReviewStudioPage() {
                 <div className="bg-[#161619] border-2 border-[#34343C] rounded-[8px] text-[#ECECEF] p-3.5 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <BookmarkCheck className="w-4 h-4 text-[#FFD400]" />
-                    Engine: {review.providerLabel} &middot; {review.processingMs}ms
+                    Engine: {review.providerLabel}
+                    {review.circuitState ? ` [CB:${review.circuitState}]` : ''} &middot;{' '}
+                    {review.processingMs}ms
                   </span>
                   <button
                     type="button"

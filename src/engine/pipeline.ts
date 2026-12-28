@@ -1,12 +1,13 @@
 import { buildCollapseQuestions, compileBrief } from './compiler';
+import { getCircuitBreakerSnapshot, tryHybridLlmExtraction } from './llmClient';
 import { extractWithRules } from './rulesExtractor';
 import { scanRequest } from './scanner';
-import {
-  ExtractionResponseSchema,
-  type BriefReview,
-  type EngineMode,
-  type ProjectPack,
-  type RawExtractedItem,
+import type {
+  BriefReview,
+  CircuitBreakerState,
+  EngineMode,
+  ProjectPack,
+  RawExtractedItem,
 } from './types';
 import { verifyExtraction } from './verifier';
 
@@ -34,9 +35,20 @@ function inferProjectTitle(text: string, pack: ProjectPack): string {
   }
   const hinglishMatch = cleaned.match(/([a-zA-Z0-9\s]{3,28})\s+ke\s+liye/i);
   if (hinglishMatch) {
-    const subject = hinglishMatch[1].replace(/\b(bhai|ek|modern|simple|website|bana|do)\b/gi, '').trim();
+    const subject = hinglishMatch[1]
+      .replace(/\b(bhai|yaar|sir|ek|thoda|modern|simple|website|bana|do)\b/gi, '')
+      .trim();
     if (subject.length >= 2) {
       return `${subject.charAt(0).toUpperCase() + subject.slice(1)} Project`;
+    }
+  }
+  const hindiMatch = cleaned.match(/([\u0900-\u097F\s]{2,28})\s+के\s+लिए/u);
+  if (hindiMatch) {
+    const subject = hindiMatch[1]
+      .replace(/(?:भाई|सर|मेरी|हमारे|एक|थोड़ा|मॉडर्न|सिंपल)/gu, '')
+      .trim();
+    if (subject.length >= 2) {
+      return `${subject} ${pack === 'app' ? 'App' : 'Website'}`;
     }
   }
   const packNames: Record<ProjectPack, string> = {
@@ -46,42 +58,6 @@ function inferProjectTitle(text: string, pack: ProjectPack): string {
     content: 'Content Project Brief',
   };
   return packNames[pack];
-}
-
-async function tryServerExtraction(
-  maskedText: string,
-  pack: ProjectPack,
-  hinglishMode: boolean
-): Promise<{ items: RawExtractedItem[]; providerLabel: string } | null> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 9000);
-    const res = await fetch('/api/extract', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: maskedText,
-        pack,
-        hinglishMode,
-      }),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (!res.ok) return null;
-    const json = await res.json();
-    const parsed = ExtractionResponseSchema.safeParse(json);
-    if (!parsed.success || parsed.data.items.length === 0) return null;
-
-    return {
-      items: parsed.data.items.map((item) => ({ ...item, source: 'ai' as const })),
-      providerLabel: parsed.data.model
-        ? `Hybrid AI (${parsed.data.provider ?? 'LLM'}: ${parsed.data.model}) + Receipt Verifier`
-        : 'Hybrid AI + Receipt Verifier',
-    };
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -95,24 +71,26 @@ export function reviewBriefDeterministic(
   const pack = options.pack ?? 'website';
   const piiMaskEnabled = options.piiMaskEnabled ?? true;
 
-  // Stage 1: SCAN (in browser, zero AI)
+  // Stage 1: SCAN (in browser, zero AI: PII mask + multi-turn thread parse + contradiction scan + Devanagari/Hinglish)
   const scan = scanRequest(rawText, piiMaskEnabled);
-  const hinglishMode = options.hinglishMode ?? scan.hasHinglish;
+  const hinglishMode = options.hinglishMode ?? (scan.hasHinglish || Boolean(scan.hasDevanagari));
 
-  // Stage 2: EXTRACT (deterministic EN + Hinglish rules)
+  // Stage 2: EXTRACT (deterministic EN + Hinglish + Devanagari Hindi rules)
   const ruleItems = extractWithRules(scan.maskedText, scan, pack);
   const combinedCandidates = [...ruleItems, ...(options.extraCandidates ?? [])];
 
-  // Stage 3: VERIFY (Receipt Verifier — NO RECEIPT, NO FACT)
+  // Stage 3: VERIFY (Receipt Verifier — NO RECEIPT, NO FACT + line/message provenance)
   const { items, auditLog, gate } = verifyExtraction(
     combinedCandidates,
     scan.maskedText,
     pack,
-    1
+    1,
+    scan.thread
   );
 
   // Stage 4: COMPILE (templates only, zero AI prose)
-  const title = options.title?.trim() || inferProjectTitle(scan.maskedText, pack);
+  const corpusForTitle = scan.thread?.clientCorpusText || scan.maskedText;
+  const title = options.title?.trim() || inferProjectTitle(corpusForTitle, pack);
   const brief = compileBrief(title, 1, items, gate);
   const questions = buildCollapseQuestions(items, pack);
 
@@ -128,6 +106,7 @@ export function reviewBriefDeterministic(
     updatedAt: now,
     engineMode: 'rules-only',
     providerLabel: 'Deterministic Rules Engine + Receipt Verifier (Offline-Ready)',
+    circuitState: getCircuitBreakerSnapshot().state,
     piiMaskEnabled,
     hinglishMode,
     scan,
@@ -142,12 +121,12 @@ export function reviewBriefDeterministic(
 }
 
 /**
- * Full async UnFOG pipeline:
- * 1. SCAN in browser (mask PII BEFORE any network call).
- * 2. Attempt serverless `/api/extract` if preferAi is true, with strict Zod validation.
- * 3. Merge with deterministic rules OR fall back transparently to Rules-Only mode.
- * 4. Run Receipt Verifier over EVERY candidate item (AI and rule alike).
- * 5. Compile template brief + Collapse Questions.
+ * Full async UnFOG Round 3 pipeline:
+ * 1. SCAN in browser (mask PII BEFORE any network call + parse multi-turn threads & contradictions).
+ * 2. Attempt rate-limited serverless `/api/extract` with retry + circuit-breaker fallback if preferAi is true.
+ * 3. Merge AI suggestions with deterministic EN + Hinglish + Devanagari rules (contradictions stay protected).
+ * 4. Run Receipt Verifier (`findExactReceiptSpan()`) over EVERY candidate item with message-level provenance.
+ * 5. Compile template brief + prioritised A/B/C Collapse Questions.
  */
 export async function reviewBrief(
   rawText: string,
@@ -158,23 +137,32 @@ export async function reviewBrief(
   const piiMaskEnabled = options.piiMaskEnabled ?? true;
   const preferAi = options.preferAi ?? true;
 
-  // Stage 1: SCAN (PII masked strictly in browser first)
+  // Stage 1: SCAN
   const scan = scanRequest(rawText, piiMaskEnabled);
-  const hinglishMode = options.hinglishMode ?? scan.hasHinglish;
+  const hinglishMode = options.hinglishMode ?? (scan.hasHinglish || Boolean(scan.hasDevanagari));
 
   // Stage 2: EXTRACT
   const ruleItems = extractWithRules(scan.maskedText, scan, pack);
   let candidates: RawExtractedItem[] = [...ruleItems];
   let engineMode: EngineMode = 'rules-only';
+  let circuitState: CircuitBreakerState = getCircuitBreakerSnapshot().state;
   let providerLabel = 'Deterministic Rules Engine + Receipt Verifier (Offline-Ready)';
 
   if (preferAi && typeof window !== 'undefined') {
-    const serverResult = await tryServerExtraction(scan.maskedText, pack, hinglishMode);
+    const serverResult = await tryHybridLlmExtraction(scan.maskedText, pack, hinglishMode, {
+      hasDevanagari: scan.hasDevanagari,
+      isMultiTurn: scan.thread?.isMultiTurn,
+    });
+    circuitState = getCircuitBreakerSnapshot().state;
     if (serverResult) {
-      // Combine AI suggestions + deterministic rules; Receipt Verifier is the final arbiter!
-      candidates = [...serverResult.items, ...ruleItems];
+      // Keep deterministic contradiction items first so AI suggestions never mask a cross-message conflict
+      const contraItems = ruleItems.filter((r) => r.isContradiction);
+      const nonContraRules = ruleItems.filter((r) => !r.isContradiction);
+      candidates = [...contraItems, ...serverResult.items, ...nonContraRules];
       engineMode = 'hybrid-ai';
       providerLabel = serverResult.providerLabel;
+    } else if (circuitState === 'OPEN') {
+      providerLabel = 'Deterministic Rules Engine (Circuit-Breaker Fallback Active)';
     }
   }
 
@@ -183,10 +171,17 @@ export async function reviewBrief(
   }
 
   // Stage 3: VERIFY
-  const { items, auditLog, gate } = verifyExtraction(candidates, scan.maskedText, pack, 1);
+  const { items, auditLog, gate } = verifyExtraction(
+    candidates,
+    scan.maskedText,
+    pack,
+    1,
+    scan.thread
+  );
 
   // Stage 4: COMPILE
-  const title = options.title?.trim() || inferProjectTitle(scan.maskedText, pack);
+  const corpusForTitle = scan.thread?.clientCorpusText || scan.maskedText;
+  const title = options.title?.trim() || inferProjectTitle(corpusForTitle, pack);
   const brief = compileBrief(title, 1, items, gate);
   const questions = buildCollapseQuestions(items, pack);
 
@@ -202,6 +197,7 @@ export async function reviewBrief(
     updatedAt: now,
     engineMode,
     providerLabel,
+    circuitState,
     piiMaskEnabled,
     hinglishMode,
     scan,
@@ -216,9 +212,8 @@ export async function reviewBrief(
 }
 
 /**
- * Generates realistic hallucinated AI candidate items (e.g., an LLM inventing
- * a budget or Stripe payment integration that the client never wrote) so users
- * and judges can verify the Receipt Verifier catching and demoting them live!
+ * Generates realistic hallucinated AI candidate items so users and judges can
+ * verify the Receipt Verifier catching and demoting them live!
  */
 export function buildHallucinationTestCandidates(): RawExtractedItem[] {
   return [

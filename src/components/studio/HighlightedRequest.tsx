@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { Eye, EyeOff, GitCompareArrows, MessageSquareText, ShieldAlert } from 'lucide-react';
 import type { BriefReview, VerifiedReviewItem } from '@/engine/types';
 
 interface HighlightedRequestProps {
@@ -12,7 +12,7 @@ interface TextSegment {
   text: string;
   start: number;
   end: number;
-  kind: 'plain' | 'CONFIRMED' | 'UNCLEAR' | 'PII';
+  kind: 'plain' | 'CONFIRMED' | 'UNCLEAR' | 'CONTRADICTION' | 'PII';
   itemId?: string;
   label?: string;
 }
@@ -34,7 +34,7 @@ export function HighlightedRequest({
     type Mark = {
       start: number;
       end: number;
-      kind: 'CONFIRMED' | 'UNCLEAR' | 'PII';
+      kind: 'CONFIRMED' | 'UNCLEAR' | 'CONTRADICTION' | 'PII';
       itemId?: string;
       label?: string;
       priority: number;
@@ -50,7 +50,7 @@ export function HighlightedRequest({
           end: idx + r.placeholder.length,
           kind: 'PII',
           label: `Masked ${r.type.toUpperCase()}`,
-          priority: 3,
+          priority: 4,
         });
         idx = sourceText.indexOf(r.placeholder, idx + r.placeholder.length);
       }
@@ -58,13 +58,24 @@ export function HighlightedRequest({
 
     for (const item of review.items) {
       if ((item.label === 'CONFIRMED' || item.label === 'UNCLEAR') && item.receiptSpan) {
+        const markKind = item.isContradiction ? 'CONTRADICTION' : item.label;
         marks.push({
           start: item.receiptSpan.start,
           end: item.receiptSpan.end,
-          kind: item.label,
+          kind: markKind,
           itemId: item.id,
           label: item.title,
-          priority: item.id === activeItemId ? 4 : item.label === 'UNCLEAR' ? 2 : 1,
+          priority: item.id === activeItemId ? 5 : item.isContradiction ? 3 : item.label === 'UNCLEAR' ? 2 : 1,
+        });
+      }
+      if (item.isContradiction && item.competingSpan) {
+        marks.push({
+          start: item.competingSpan.start,
+          end: item.competingSpan.end,
+          kind: 'CONTRADICTION',
+          itemId: item.id,
+          label: `${item.title} (Earlier Statement)`,
+          priority: item.id === activeItemId ? 5 : 3,
         });
       }
     }
@@ -116,6 +127,14 @@ export function HighlightedRequest({
     (i) => i.id === activeItemId
   );
 
+  const languageSummary = review.scan.hasDevanagari
+    ? 'Devanagari हिंदी + EN/Hinglish'
+    : review.scan.hasHinglish
+      ? 'English + Hinglish'
+      : 'English';
+
+  const contradictionCount = review.scan.contradictions?.length ?? 0;
+
   return (
     <div className="space-y-4">
       <div className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
@@ -124,7 +143,12 @@ export function HighlightedRequest({
             <span className="w-2.5 h-2.5 rounded-full bg-[#E45865]" />
             <span className="w-2.5 h-2.5 rounded-full bg-[#F2C94C]" />
             <span className="w-2.5 h-2.5 rounded-full bg-[#38D97A]" />
-            <span className="font-mono text-xs text-[#ECECEF] ml-1.5">~/original_request.txt</span>
+            <span className="font-mono text-xs text-[#ECECEF] ml-1.5">
+              ~/original_request.txt
+              {review.scan.thread?.isMultiTurn
+                ? ` (${review.scan.thread.format.toUpperCase()} THREAD)`
+                : ''}
+            </span>
           </div>
           {review.scan.redactions.length > 0 ? (
             <button
@@ -154,6 +178,11 @@ export function HighlightedRequest({
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#FFD400] text-[#0B0B0B] rounded-[4px] border border-[#0B0B0B] font-bold">
               UNCLEAR / FOGGY
             </span>
+            {contradictionCount > 0 ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#FFD400] text-[#0B0B0B] rounded-[4px] border-2 border-[#EC5B82] font-bold">
+                CONFLICT ({contradictionCount})
+              </span>
+            ) : null}
             {review.scan.redactions.length > 0 ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#EC5B82] text-[#0B0B0B] rounded-[4px] border border-[#0B0B0B] font-bold">
                 PII MASKED ({review.scan.redactions.length})
@@ -183,7 +212,9 @@ export function HighlightedRequest({
               const bg =
                 seg.kind === 'CONFIRMED'
                   ? 'bg-[#3CD07A] text-[#0B0B0B]'
-                  : 'bg-[#FFD400] text-[#0B0B0B]';
+                  : seg.kind === 'CONTRADICTION'
+                    ? 'bg-[#FFD400] text-[#0B0B0B] ring-2 ring-[#EC5B82]'
+                    : 'bg-[#FFD400] text-[#0B0B0B]';
 
               return (
                 <button
@@ -202,20 +233,38 @@ export function HighlightedRequest({
           </div>
 
           {activeItem && activeItem.quote ? (
-            <div className="p-3 bg-[#0E0E10] text-[#ECECEF] rounded-[6px] border border-[#323238] font-mono text-xs flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="text-[#FFD400] font-bold">SELECTED RECEIPT:</span>{' '}
-                <span>&ldquo;{activeItem.quote}&rdquo;</span>
+            <div className="p-3 bg-[#0E0E10] text-[#ECECEF] rounded-[6px] border border-[#323238] font-mono text-xs space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-[#FFD400] font-bold">SELECTED RECEIPT:</span>{' '}
+                  <span>&ldquo;{activeItem.quote}&rdquo;</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {activeItem.provenance ? (
+                    <span className="text-[#FFD400] font-bold bg-[#1C1C22] border border-[#383842] px-2 py-0.5 rounded-[3px]">
+                      {activeItem.provenance.label}
+                    </span>
+                  ) : null}
+                  {activeItem.receiptSpan ? (
+                    <span className="text-[#0B0B0B] font-bold bg-[#3CD07A] px-2 py-0.5 rounded-[3px]">
+                      chars {activeItem.receiptSpan.start}–{activeItem.receiptSpan.end}
+                    </span>
+                  ) : null}
+                </div>
               </div>
-              {activeItem.receiptSpan ? (
-                <span className="text-[#0B0B0B] font-bold bg-[#3CD07A] px-2 py-0.5 rounded-[3px]">
-                  chars {activeItem.receiptSpan.start}–{activeItem.receiptSpan.end}
-                </span>
+              {activeItem.isContradiction && activeItem.competingQuote ? (
+                <div className="text-[#EC5B82] font-bold pt-1 border-t border-[#27272F]">
+                  COMPETING QUOTE: &ldquo;{activeItem.competingQuote}&rdquo;{' '}
+                  {activeItem.competingProvenance
+                    ? `[${activeItem.competingProvenance.label}]`
+                    : ''}
+                </div>
               ) : null}
             </div>
           ) : (
             <p className="font-mono text-[11px] text-[#A1A1AA]">
-              Tip: Click any highlighted phrase above to jump directly to its verified finding card.
+              Tip: Click any highlighted phrase above to jump directly to its verified finding card
+              and line provenance.
             </p>
           )}
         </div>
@@ -230,15 +279,42 @@ export function HighlightedRequest({
           <div className="grid grid-cols-2 gap-2.5 font-mono text-xs">
             <div className="bg-[#FFFFFF] border-2 border-[#0B0B0B] rounded-[5px] p-2.5">
               <div className="text-[10px] text-[#52525B] uppercase font-bold">Language Detected</div>
-              <div className="font-bold mt-0.5">
-                {review.scan.hasHinglish ? 'English + Hinglish' : 'English'}
-              </div>
+              <div className="font-bold mt-0.5">{languageSummary}</div>
             </div>
             <div className="bg-[#FFFFFF] border-2 border-[#0B0B0B] rounded-[5px] p-2.5">
               <div className="text-[10px] text-[#52525B] uppercase font-bold">Vague Words Found</div>
               <div className="font-bold mt-0.5">{review.scan.vagueMatches.length} flagged</div>
             </div>
           </div>
+
+          {review.scan.thread?.isMultiTurn ? (
+            <div className="bg-[#FFFFFF] border-2 border-[#0B0B0B] rounded-[5px] p-2.5 font-mono text-xs flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold">
+                <MessageSquareText className="w-3.5 h-3.5 text-[#0B0B0B]" />
+                {review.scan.thread.format.toUpperCase()} Thread Normalized
+              </span>
+              <span className="bg-[#FFD400] text-[#0B0B0B] font-bold px-2 py-0.5 rounded-[3px] border border-[#0B0B0B]">
+                {review.scan.thread.clientTurnCount} client msg
+                {review.scan.thread.clientTurnCount === 1 ? '' : 's'}
+              </span>
+            </div>
+          ) : null}
+
+          {contradictionCount > 0 ? (
+            <div className="bg-[#F7C7CE] border-2 border-[#0B0B0B] rounded-[5px] p-2.5 font-mono text-xs space-y-1">
+              <div className="inline-flex items-center gap-1.5 font-bold uppercase text-[#0B0B0B]">
+                <GitCompareArrows className="w-3.5 h-3.5" />
+                {contradictionCount} Cross-Message Contradiction
+                {contradictionCount === 1 ? '' : 's'} Flagged
+              </div>
+              {review.scan.contradictions?.map((c) => (
+                <div key={c.id} className="text-[11px] text-[#18181B]">
+                  &bull; <strong>{c.topic}:</strong> &ldquo;{c.firstQuote}&rdquo; vs &ldquo;
+                  {c.secondQuote}&rdquo;
+                </div>
+              ))}
+            </div>
+          ) : null}
 
           {review.scan.redactions.length > 0 ? (
             <div className="bg-[#FFFFFF] border-2 border-[#0B0B0B] rounded-[5px] p-3 space-y-1.5">
@@ -262,7 +338,9 @@ export function HighlightedRequest({
           {review.scan.hinglishTokens.length > 0 ? (
             <div className="bg-[#FFFFFF] border-2 border-[#0B0B0B] rounded-[5px] p-3 space-y-1.5">
               <div className="font-mono text-[11px] font-bold uppercase">
-                Hinglish Signals Recognized
+                {review.scan.hasDevanagari
+                  ? 'Hindi (Devanagari) & Hinglish Signals'
+                  : 'Hinglish Signals Recognized'}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {review.scan.hinglishTokens.map((tok) => (
