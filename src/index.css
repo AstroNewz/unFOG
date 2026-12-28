@@ -43,7 +43,7 @@
     inset: 0;
     pointer-events: none;
     z-index: 60;
-    opacity: 0.045;
+    opacity: 0.04;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
@@ -53,7 +53,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-
     *,
     *::before,
     *::after {
@@ -67,7 +66,7 @@
 
 /* Neo-Brutalist Structural Tokens */
 .brutal-border {
-  border: 2px solid #2A2A2A;
+  border: 2px solid #0B0B0B;
 }
 
 .brutal-border-bright {
@@ -129,22 +128,26 @@
 
 /* Signature Hazard Stripes */
 .hazard-stripe-hold {
-  background-image: repeating-linear-gradient(-45deg,
-      #0B0B0B,
-      #0B0B0B 10px,
-      #F04F8D 10px,
-      #F04F8D 20px);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #0B0B0B,
+    #0B0B0B 10px,
+    #F04F8D 10px,
+    #F04F8D 20px
+  );
 }
 
 .hazard-stripe-go {
-  background-image: repeating-linear-gradient(-45deg,
-      #0B0B0B,
-      #0B0B0B 10px,
-      #20E879 10px,
-      #20E879 20px);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #0B0B0B,
+    #0B0B0B 10px,
+    #20E879 10px,
+    #20E879 20px
+  );
 }
 
-/* Reference Wordmark Styling (Chunky Archivo Black Slanted White "Un" + Bright Yellow #FFD900 "FOG") */
+/* Reference Wordmark Styling */
 .unfog-poster-un {
   color: #FFFFFF;
   -webkit-text-stroke: 2.5px #0B0B0B;
@@ -167,12 +170,11 @@
   color: #FFD900;
 }
 
-/* Diagonal Golden-Gleam Neo-Brutalist Skeleton Shimmer (Reference Match) */
+/* Diagonal Golden-Gleam Neo-Brutalist Skeleton Shimmer */
 @keyframes brutal-skeleton-sweep {
   0% {
     background-position: 180% 0;
   }
-
   100% {
     background-position: -180% 0;
   }
@@ -180,32 +182,36 @@
 
 .brutal-skeleton {
   background-color: #19191D;
-  background-image: linear-gradient(112deg,
-      #19191D 0%,
-      #19191D 34%,
-      #4A3E10 43%,
-      #FFD400 49%,
-      #FFF394 50.5%,
-      #FFD400 52%,
-      #4A3E10 58%,
-      #19191D 67%,
-      #19191D 100%);
+  background-image: linear-gradient(
+    112deg,
+    #19191D 0%,
+    #19191D 34%,
+    #4A3E10 43%,
+    #FFD400 49%,
+    #FFF394 50.5%,
+    #FFD400 52%,
+    #4A3E10 58%,
+    #19191D 67%,
+    #19191D 100%
+  );
   background-size: 230% 100%;
   animation: brutal-skeleton-sweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .brutal-skeleton-dark {
   background-color: #151518;
-  background-image: linear-gradient(112deg,
-      #151518 0%,
-      #151518 34%,
-      #4A3E10 43%,
-      #FFD400 49%,
-      #FFF394 50.5%,
-      #FFD400 52%,
-      #4A3E10 58%,
-      #151518 67%,
-      #151518 100%);
+  background-image: linear-gradient(
+    112deg,
+    #151518 0%,
+    #151518 34%,
+    #4A3E10 43%,
+    #FFD400 49%,
+    #FFF394 50.5%,
+    #FFD400 52%,
+    #4A3E10 58%,
+    #151518 67%,
+    #151518 100%
+  );
   background-size: 230% 100%;
   animation: brutal-skeleton-sweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -214,18 +220,19 @@
   0% {
     background-position: 0 0;
   }
-
   100% {
     background-position: 28px 0;
   }
 }
 
 .hazard-progress-yellow {
-  background-image: repeating-linear-gradient(-55deg,
-      #FFD400,
-      #FFD400 7px,
-      #161619 7px,
-      #161619 14px);
+  background-image: repeating-linear-gradient(
+    -55deg,
+    #FFD400,
+    #FFD400 7px,
+    #161619 7px,
+    #161619 14px
+  );
   background-size: 28px 28px;
   animation: hazard-stripe-march 0.75s linear infinite;
 }
@@ -235,7 +242,6 @@
     opacity: 0;
     transform: translate3d(0, 6px, 0);
   }
-
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -247,12 +253,10 @@
 }
 
 @keyframes terminal-blink {
-
   0%,
   49% {
     opacity: 1;
   }
-
   50%,
   100% {
     opacity: 0;
@@ -281,15 +285,17 @@
   background: #FFFFFF;
 }
 
-
 /* =====================================================================
-   UnFOG DESIGN SYSTEM v2
-   1. 8-point grid   2. Type scale   3. Visual hierarchy
-   4. Full-bleed hero   5. Layered glass   6. Ambient light
+   UnFOG GLASS-BRUTALISM DESIGN SYSTEM
+   Fusion of 3-Tier Layered Frosted Glass + Hard Neo-Brutalist Geometry
+   - Invisible 8-point spatial rhythm (zero visible grid lines)
+   - Modular 1.25 Major Third type scale snapped to 8pt line-heights
+   - Pixel-locked unscaled full-bleed backdrop across all routes
+   - Volumetric ambient light behind hard-shadowed frosted glass panes
    ===================================================================== */
 
 :root {
-  /* 1. 8-POINT GRID — every spacing token is a multiple of 8px (4px half-step only for tight UI) */
+  /* 1. INVISIBLE 8-POINT SPATIAL RHYTHM */
   --sp-0: 0;
   --sp-half: 4px;
   --sp-1: 8px;
@@ -303,37 +309,39 @@
   --sp-12: 96px;
   --sp-16: 128px;
 
-  /* 2. TYPE SCALE — Major Third (1.25), anchored at 16px; line-heights snap to the 8pt grid */
-  --fs-caption: 0.75rem;   /* 12 / lh 16 */
-  --fs-small: 0.875rem;    /* 14 / lh 24 */
-  --fs-body: 1rem;         /* 16 / lh 24 */
-  --fs-lead: 1.25rem;      /* 20 / lh 32 */
-  --fs-h3: 1.5625rem;      /* 25 / lh 32 */
-  --fs-h2: 1.953rem;       /* 31 / lh 40 */
-  --fs-h1: 2.441rem;       /* 39 / lh 48 */
-  --fs-display: 3.815rem;  /* 61 / lh 64 */
-  --fs-hero: 4.768rem;     /* 76 / lh 80 */
+  /* 2. MODULAR TYPE SCALE — Major Third (1.25) with 8pt-snapped line-heights */
+  --fs-caption: 0.75rem;   /* 12px / 16px */
+  --fs-small: 0.875rem;    /* 14px / 24px */
+  --fs-body: 1rem;         /* 16px / 24px */
+  --fs-lead: 1.25rem;      /* 20px / 32px */
+  --fs-h3: 1.5625rem;      /* 25px / 32px */
+  --fs-h2: 1.953rem;       /* 31px / 40px */
+  --fs-h1: 2.441rem;       /* 39px / 48px */
+  --fs-display: 3.815rem;  /* 61px / 64px */
+  --fs-hero: 4.768rem;     /* 76px / 80px */
 
-  /* 3. VISUAL HIERARCHY — one tonal ladder: primary > secondary > tertiary > accent */
+  /* 3. VISUAL HIERARCHY TONAL LADDER */
   --ink-primary: #ffffff;
-  --ink-secondary: #d4d4dc;
+  --ink-secondary: #e2e2ea;
   --ink-tertiary: #a1a1aa;
   --ink-accent: #ffd400;
 
-  /* 5. LAYERED GLASS — three elevation tiers */
-  --glass-1-bg: rgba(22, 22, 25, 0.38);
-  --glass-2-bg: rgba(22, 22, 25, 0.56);
-  --glass-3-bg: rgba(14, 14, 16, 0.78);
-  --glass-edge: rgba(255, 255, 255, 0.14);
-  --glass-edge-top: rgba(255, 255, 255, 0.32);
+  /* 5. GLASS-BRUTALISM SURFACES */
+  --glass-1-bg: rgba(18, 18, 22, 0.36);
+  --glass-2-bg: rgba(18, 18, 22, 0.56);
+  --glass-3-bg: rgba(15, 15, 19, 0.68);
+  --glass-ivory-bg: rgba(243, 237, 226, 0.82);
+  --glass-rose-bg: rgba(247, 199, 206, 0.82);
+  --glass-warm-bg: rgba(234, 211, 195, 0.82);
+  --glass-olive-bg: rgba(126, 111, 62, 0.80);
 
-  /* 6. AMBIENT LIGHT */
-  --ambient-yellow: rgba(255, 212, 0, 0.22);
-  --ambient-pink: rgba(240, 79, 141, 0.16);
-  --ambient-green: rgba(32, 232, 121, 0.12);
+  /* 6. AMBIENT VOLUMETRIC LIGHT */
+  --ambient-yellow: rgba(255, 212, 0, 0.19);
+  --ambient-pink: rgba(240, 79, 141, 0.15);
+  --ambient-green: rgba(32, 232, 121, 0.13);
 }
 
-/* ---------- 1. 8-POINT GRID UTILITIES ---------- */
+/* ---------- 1. 8-POINT SPACING HELPERS (NO VISIBLE GRID LINES) ---------- */
 .grid-8 { display: grid; gap: var(--sp-3); }
 .grid-8-sm { display: grid; gap: var(--sp-2); }
 .grid-8-lg { display: grid; gap: var(--sp-4); }
@@ -347,13 +355,6 @@
 @media (min-width: 640px) {
   .gutter-8 { padding-inline: var(--sp-4); }
 }
-/* Subtle 8pt architectural micro-grid overlay */
-.grid-8-canvas {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
 
 /* ---------- 2. TYPE SCALE UTILITIES ---------- */
 .type-hero { font-size: var(--fs-hero); line-height: 80px; letter-spacing: -0.03em; }
@@ -364,7 +365,12 @@
 .type-lead { font-size: var(--fs-lead); line-height: 32px; }
 .type-body { font-size: var(--fs-body); line-height: 24px; }
 .type-small { font-size: var(--fs-small); line-height: 24px; }
-.type-caption { font-size: var(--fs-caption); line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+.type-caption {
+  font-size: var(--fs-caption);
+  line-height: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
 
 @media (max-width: 639px) {
   .type-hero { font-size: var(--fs-h1); line-height: 48px; }
@@ -385,124 +391,256 @@
   color: var(--ink-accent);
 }
 
-/* ---------- 4. FULL-BLEED HERO ---------- */
+/* ---------- 4. FULL-BLEED LOCKED STAGE (NO ZOOM, IDENTICAL ACROSS ALL PAGES) ---------- */
 .full-bleed {
   position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  overflow: hidden;
-}
-.hero-bleed-bg {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  transform: scale(1.04);
-  animation: hero-drift 28s ease-in-out infinite alternate;
-}
-@keyframes hero-drift {
-  from { transform: scale(1.04) translate3d(0, 0, 0); }
-  to { transform: scale(1.1) translate3d(-1.2%, -1%, 0); }
-}
-.hero-bleed-scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(14, 14, 16, 0.55) 0%, rgba(14, 14, 16, 0) 22%, rgba(14, 14, 16, 0) 62%, rgba(14, 14, 16, 0.88) 100%),
-    linear-gradient(92deg, rgba(14, 14, 16, 0.5) 0%, rgba(14, 14, 16, 0.1) 45%, rgba(14, 14, 16, 0) 70%);
-  pointer-events: none;
 }
 
-/* ---------- 5. LAYERED GLASS (3 elevations: edge highlight + blur + inner shadow) ---------- */
-.glass-1, .glass-2, .glass-3 {
+.unfog-fixed-backdrop {
+  position: fixed;
+  inset: 0;
+  background-image: url("/hero-backdrop.jpg");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transform: none;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.unfog-fixed-scrim {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(11, 11, 13, 0.34) 0%,
+      rgba(11, 11, 13, 0.18) 38%,
+      rgba(11, 11, 13, 0.56) 100%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---------- 5. GLASS-BRUTALISM FUSION (FROSTED GLASS + HARD BRUTALIST GEOMETRY) ---------- */
+
+/* Outer Layer 0: Stepped Translucent Glass Bezel wrapping a Neo-Brutalist Window */
+.brutal-glass-frame {
   position: relative;
-  border: 1px solid var(--glass-edge);
-  border-top-color: var(--glass-edge-top);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(255, 212, 0, 0.08) 100%
+  );
+  border: 1.5px solid rgba(236, 231, 220, 0.38);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow:
+    10px 10px 0px #0B0B0B,
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
+
+/* Tier 1–3 Smoked Glass Primitives (used for badges, navbars, recessed code blocks, and dark terminals) */
+.glass-1,
+.glass-2,
+.glass-3 {
+  position: relative;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+}
+
 .glass-1 {
-  --glass-blur: 8px;
+  --glass-blur: 10px;
   background: var(--glass-1-bg);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(236, 231, 220, 0.32);
+  box-shadow:
+    3px 3px 0px #0B0B0B,
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
+
 .glass-2 {
   --glass-blur: 16px;
   background: var(--glass-2-bg);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(236, 231, 220, 0.48);
+  box-shadow:
+    5px 5px 0px #0B0B0B,
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
+
 .glass-3 {
-  --glass-blur: 24px;
+  --glass-blur: 22px;
   background: var(--glass-3-bg);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(236, 231, 220, 0.72);
+  box-shadow:
+    8px 8px 0px #0B0B0B,
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 1px 0 0 rgba(255, 255, 255, 0.12);
 }
-/* Specular sheen sits as a pseudo-layer above the blur so glass reads as a pane, not a flat box */
+
+/* Chrome bar overrides when glass-2 / glass-3 is used on full-width top/bottom bars */
+header.glass-3,
+footer.glass-3,
+.glass-bar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Frosted Tinted Glass-Brutalist Surfaces (Ivory, Rose, Warm Sand, Olive) */
+.brutal-glass-ivory {
+  position: relative;
+  background: var(--glass-ivory-bg);
+  color: #0B0B0B;
+  border: 2.5px solid #0B0B0B;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    8px 8px 0px #0B0B0B,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+    inset 1px 0 0 rgba(255, 255, 255, 0.45);
+}
+
+.brutal-glass-rose {
+  position: relative;
+  background: var(--glass-rose-bg);
+  color: #0B0B0B;
+  border: 2.5px solid #0B0B0B;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    8px 8px 0px #0B0B0B,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+}
+
+.brutal-glass-warm {
+  position: relative;
+  background: var(--glass-warm-bg);
+  color: #0B0B0B;
+  border: 2.5px solid #0B0B0B;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    8px 8px 0px #0B0B0B,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+}
+
+.brutal-glass-olive {
+  position: relative;
+  background: var(--glass-olive-bg);
+  color: #FFFFFF;
+  border: 2.5px solid #ECE7DC;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    8px 8px 0px #0B0B0B,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Crisp diagonal glass refraction sheen across frosted surfaces */
 .glass-sheen::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 38%);
+  background: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 28%,
+    rgba(255, 255, 255, 0) 48%
+  );
   pointer-events: none;
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-1 { background: rgba(22, 22, 25, 0.82); }
-  .glass-2 { background: rgba(22, 22, 25, 0.9); }
-  .glass-3 { background: rgba(14, 14, 16, 0.96); }
+  z-index: 0;
 }
 
-/* ---------- 6. AMBIENT LIGHT ---------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-1 { background: rgba(22, 22, 25, 0.86); }
+  .glass-2 { background: rgba(22, 22, 25, 0.92); }
+  .glass-3 { background: rgba(14, 14, 16, 0.96); }
+  .brutal-glass-ivory { background: rgba(243, 237, 226, 0.96); }
+  .brutal-glass-rose { background: rgba(247, 199, 206, 0.96); }
+  .brutal-glass-warm { background: rgba(234, 211, 195, 0.96); }
+  .brutal-glass-olive { background: rgba(126, 111, 62, 0.95); }
+}
+
+/* ---------- 6. VOLUMETRIC AMBIENT LIGHT + HARD BRUTALIST STATE GLOW ---------- */
 .ambient-layer {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 1;
 }
+
 .ambient-orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(96px);
+  filter: blur(104px);
   will-change: transform, opacity;
 }
+
 .ambient-orb--yellow {
-  width: 560px;
-  height: 560px;
-  top: -160px;
-  right: 6%;
+  width: 540px;
+  height: 540px;
+  top: -140px;
+  right: 5%;
   background: radial-gradient(circle, var(--ambient-yellow) 0%, transparent 70%);
-  animation: ambient-float-a 16s ease-in-out infinite alternate;
+  animation: ambient-float-a 18s ease-in-out infinite alternate;
 }
+
 .ambient-orb--pink {
-  width: 480px;
-  height: 480px;
-  bottom: -160px;
-  left: -80px;
+  width: 460px;
+  height: 460px;
+  bottom: -140px;
+  left: -70px;
   background: radial-gradient(circle, var(--ambient-pink) 0%, transparent 70%);
-  animation: ambient-float-b 20s ease-in-out infinite alternate;
+  animation: ambient-float-b 22s ease-in-out infinite alternate;
 }
+
 .ambient-orb--green {
-  width: 400px;
-  height: 400px;
-  bottom: 8%;
-  right: -120px;
+  width: 380px;
+  height: 380px;
+  bottom: 6%;
+  right: -100px;
   background: radial-gradient(circle, var(--ambient-green) 0%, transparent 70%);
-  animation: ambient-float-a 24s ease-in-out infinite alternate-reverse;
+  animation: ambient-float-a 26s ease-in-out infinite alternate-reverse;
 }
+
 @keyframes ambient-float-a {
-  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
-  to { transform: translate3d(-48px, 32px, 0) scale(1.12); opacity: 1; }
+  from { transform: translate3d(0, 0, 0); opacity: 0.82; }
+  to { transform: translate3d(-36px, 24px, 0); opacity: 1; }
 }
+
 @keyframes ambient-float-b {
-  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.8; }
-  to { transform: translate3d(56px, -40px, 0) scale(1.1); opacity: 1; }
+  from { transform: translate3d(0, 0, 0); opacity: 0.78; }
+  to { transform: translate3d(40px, -28px, 0); opacity: 0.96; }
 }
-/* Light spill: cards that carry state glow softly onto the surface around them */
-.glow-go { box-shadow: 0 0 0 1px rgba(60, 208, 122, 0.4), 0 0 40px rgba(60, 208, 122, 0.22); }
-.glow-hold { box-shadow: 0 0 0 1px rgba(236, 91, 130, 0.4), 0 0 40px rgba(236, 91, 130, 0.22); }
-.glow-accent { box-shadow: 0 0 0 1px rgba(255, 212, 0, 0.4), 0 0 40px rgba(255, 212, 0, 0.2); }
+
+/* Glass-Brutalist State Glow: keeps the hard #0B0B0B offset shadow AND adds ambient state light spill! */
+.glow-go {
+  box-shadow:
+    8px 8px 0px #0B0B0B,
+    0 0 36px rgba(60, 208, 122, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.glow-hold {
+  box-shadow:
+    8px 8px 0px #0B0B0B,
+    0 0 36px rgba(236, 91, 130, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.glow-accent {
+  box-shadow:
+    6px 6px 0px #0B0B0B,
+    0 0 32px rgba(255, 212, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-bleed-bg, .ambient-orb { animation: none !important; }
+  .ambient-orb { animation: none !important; }
 }

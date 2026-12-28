@@ -79,23 +79,8 @@ export function DraftsPage() {
   ];
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
-      <div
-        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
-        style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
-        aria-hidden="true"
-      />
-      <div
-        className="fixed inset-0 top-24 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.74) 100%)',
-        }}
-        aria-hidden="true"
-      />
-      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
-
-      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] overflow-x-hidden">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid Over Unified Locked Backdrop */}
       <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pt-4 pb-8">
         <div className="relative lg:min-h-[calc(100vh-144px)] px-2 sm:px-4 pt-2 flex flex-col justify-between gap-4">
           {/* Top-Left White Corner Bracket */}
@@ -112,10 +97,10 @@ export function DraftsPage() {
           {/* HEADER BLOCK — Exact 1:1 Reference Layout */}
           <div className="space-y-2.5">
             {/* Eyebrow */}
-            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+            <div className="glass-2 glass-sheen rounded-[6px] px-3.5 py-1.5 inline-flex flex-wrap items-center gap-2">
               <span className="eyebrow font-bold">FIG. 05 // LOCAL DRAFTS</span>
               <span className="ink-3">·</span>
-              <span className="font-mono type-caption normal-case ink-2">
+              <span className="font-mono type-caption normal-case ink-1">
                 Your Private Brief Vault
               </span>
             </div>
@@ -189,8 +174,8 @@ export function DraftsPage() {
             </div>
           </div>
 
-          {/* CREAM SEARCH BAR + TIME FILTER PILLS (ALL | TODAY | 7 DAYS | 30 DAYS) */}
-          <div className="bg-[#F3EDE2] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-3.5 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {/* FROSTED IVORY GLASS-BRUTALIST SEARCH BAR + TIME FILTER PILLS */}
+          <div className="brutal-glass-ivory glass-sheen rounded-[10px] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-3xl">
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0B0B0B]" />
               <input
@@ -224,8 +209,8 @@ export function DraftsPage() {
             </div>
           </div>
 
-          {/* MAIN VAULT TERMINAL WINDOW: ~/vault/local_drafts.db */}
-          <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex-1 flex flex-col">
+          {/* MAIN VAULT GLASS-BRUTALIST TERMINAL WINDOW: ~/vault/local_drafts.db */}
+          <div className="brutal-glass-ivory glass-sheen rounded-[12px] overflow-hidden flex-1 flex flex-col">
             <div className="bg-[#161619] px-4 py-2.5 border-b-2 border-[#0B0B0B] flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-[#E45865]" />
@@ -369,8 +354,8 @@ export function DraftsPage() {
             )}
           </div>
 
-          {/* BOTTOM CREAM PRIVACY & STORAGE BAR */}
-          <div className="bg-[#F3EDE2] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+          {/* BOTTOM FROSTED IVORY PRIVACY & STORAGE BAR */}
+          <div className="brutal-glass-ivory glass-sheen rounded-[10px] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
             <div className="flex items-center gap-2.5">
               <Info className="w-4 h-4 shrink-0 text-[#0B0B0B]" />
               <span>

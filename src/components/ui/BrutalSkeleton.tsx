@@ -291,26 +291,11 @@ export function BenchmarkTableSkeleton() {
 export function RoutePageSkeleton() {
   return (
     <section
-      className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-hidden"
+      className="relative flex-1 min-h-[calc(100vh-96px)] overflow-hidden"
       role="status"
       aria-label="Loading page"
     >
-      {/* Keep exact same backdrop pinned during route chunk loading so zero flicker occurs */}
-      <div
-        className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
-        style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
-        aria-hidden="true"
-      />
-      <div
-        className="fixed inset-0 top-[94px] pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(14,14,16,0.16) 0%, rgba(14,14,16,0.22) 65%, rgba(14,14,16,0.68) 100%)',
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 py-8 space-y-7 smooth-panel-enter">
+      <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 py-8 space-y-6 smooth-panel-enter">
         <div className="px-2 sm:px-5 space-y-7">
           {/* Top Header Banner Row: Dark Square Tile + Wide Cream Header Box */}
           <div className="flex items-stretch gap-4">

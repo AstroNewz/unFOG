@@ -148,49 +148,33 @@ export function HowItWorksPage() {
   const pipelineCards = [
     {
       title: '~/1_scan.sh',
-      bg: 'bg-[#F3EDE2]',
+      bg: 'brutal-glass-ivory glass-sheen',
       heading: '1. SCAN',
       body: 'Runs 100% locally in your browser, masks PII, and spots foggy, vague, or ambiguous statements.',
     },
     {
       title: '~/2_extract.sh',
-      bg: 'bg-[#EAD3C3]',
+      bg: 'brutal-glass-warm glass-sheen',
       heading: '2. EXTRACT',
       body: 'Pulls key requirements (what, where, when, how), normalizes them, and structures the request.',
     },
     {
       title: '~/3_verify.sh',
-      bg: 'bg-[#F7D1D5]',
+      bg: 'brutal-glass-rose glass-sheen',
       heading: '3. VERIFY',
       body: 'Performs deterministic receipt checks, flags missing information, and marks vague terms UNCLEAR.',
     },
     {
       title: '~/4_compile.sh',
-      bg: 'bg-[#C8BE8C]',
+      bg: 'brutal-glass-ivory glass-sheen',
       heading: '4. COMPILE',
       body: 'Builds a clean, actionable brief, generates A/B/C clarifying questions, and prepares the next steps.',
     },
   ];
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
-      {/* FIXED SUPPLIED BACKGROUND IMAGE + 8PT MICRO-GRID */}
-      <div
-        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
-        style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
-        aria-hidden="true"
-      />
-      <div
-        className="fixed inset-0 top-24 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.78) 100%)',
-        }}
-        aria-hidden="true"
-      />
-      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
-
-      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] overflow-x-hidden">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid Over Unified Locked Backdrop */}
       <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pb-12 space-y-10">
         {/* ABOVE-THE-FOLD 100VH STAGE */}
         <div className="relative lg:min-h-[calc(100vh-96px)] px-2 sm:px-4 pt-4 pb-4 flex flex-col justify-between gap-4">
@@ -207,10 +191,10 @@ export function HowItWorksPage() {
 
           {/* HEADER BLOCK — Visual Hierarchy & Type Scale */}
           <div className="space-y-3">
-            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+            <div className="glass-2 glass-sheen rounded-[6px] px-3.5 py-1.5 inline-flex flex-wrap items-center gap-2">
               <span className="eyebrow font-bold">FIG. 03 // HOW IT WORKS</span>
               <span className="ink-3">·</span>
-              <span className="font-mono type-caption normal-case ink-2">
+              <span className="font-mono type-caption normal-case ink-1">
                 Pipeline &amp; Receipt Verifier Sandbox
               </span>
             </div>
@@ -244,7 +228,7 @@ export function HowItWorksPage() {
             {pipelineCards.map((card, idx) => (
               <div key={card.title} className="contents">
                 <div
-                  className={`${card.bg} text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden h-full flex flex-col`}
+                  className={`${card.bg} rounded-[10px] overflow-hidden h-full flex flex-col`}
                 >
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
@@ -315,8 +299,8 @@ export function HowItWorksPage() {
               </div>
             </div>
 
-            {/* RIGHT: ~/receipt_verifier_sandbox.ts — Interactive Sandbox */}
-            <div className="lg:col-span-7 bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex flex-col">
+            {/* RIGHT: ~/receipt_verifier_sandbox.ts — Frosted Ivory Glass-Brutalist Sandbox */}
+            <div className="lg:col-span-7 brutal-glass-ivory glass-sheen rounded-[12px] overflow-hidden flex flex-col">
               <div className="bg-[#161619] px-4 py-2.5 border-b-2 border-[#0B0B0B] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
@@ -517,7 +501,7 @@ export function HowItWorksPage() {
               {filteredLexicon.map((entry) => (
                 <div
                   key={entry.term}
-                  className="bg-[#F3EDE2] text-[#0B0B0B] rounded-[8px] border-2 border-[#0B0B0B] shadow-[5px_5px_0_#0B0B0B] p-4 space-y-2.5 flex flex-col justify-between"
+                  className="brutal-glass-ivory glass-sheen rounded-[10px] p-4 space-y-2.5 flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -570,7 +554,7 @@ export function HowItWorksPage() {
                 return (
                   <div
                     key={item.q}
-                    className="rounded-[8px] border-2 border-[#ECE7DC] shadow-[5px_5px_0_#0B0B0B] bg-[#161619] text-[#FFFFFF] overflow-hidden"
+                    className="rounded-[10px] glass-3 glass-sheen text-[#FFFFFF] overflow-hidden"
                   >
                     <button
                       type="button"

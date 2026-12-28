@@ -42,23 +42,8 @@ const ROADMAP = [
 
 export function AboutPage() {
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
-      <div
-        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
-        style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
-        aria-hidden="true"
-      />
-      <div
-        className="fixed inset-0 top-24 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.78) 100%)',
-        }}
-        aria-hidden="true"
-      />
-      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
-
-      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] overflow-x-hidden">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid Over Unified Locked Backdrop */}
       <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pb-12 space-y-10">
         {/* ABOVE-THE-FOLD 100VH STAGE */}
         <div className="relative lg:min-h-[calc(100vh-96px)] px-2 sm:px-4 pt-4 pb-4 flex flex-col justify-between gap-4">
@@ -86,10 +71,10 @@ export function AboutPage() {
           {/* HEADER BLOCK + WIDE "11 | TEAM AND PARTICIPANT details" BANNER */}
           <div className="space-y-2.5">
             {/* Eyebrow */}
-            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+            <div className="glass-2 glass-sheen rounded-[6px] px-3.5 py-1.5 inline-flex flex-wrap items-center gap-2">
               <span className="eyebrow font-bold">FIG. 07 // ABOUT</span>
               <span className="ink-3">·</span>
-              <span className="font-mono type-caption normal-case ink-2">
+              <span className="font-mono type-caption normal-case ink-1">
                 Team &amp; Participant Details
               </span>
             </div>
@@ -100,7 +85,7 @@ export function AboutPage() {
                 11
               </div>
 
-              <div className="flex-1 bg-[#F3EDE2] text-[#0B0B0B] border-2 border-[#0B0B0B] shadow-[6px_6px_0_#0B0B0B] px-5 sm:px-6 py-2.5 flex flex-wrap items-center gap-3.5">
+              <div className="flex-1 brutal-glass-ivory glass-sheen rounded-[8px] px-5 sm:px-6 py-2.5 flex flex-wrap items-center gap-3.5">
                 <h1 className="flex flex-wrap items-center gap-3.5 select-none">
                   <span className="font-un inline-block -skew-x-[8deg] text-2xl sm:text-[2.25rem] leading-none tracking-[0.01em] text-[#0B0B0B]">
                     TEAM AND PARTICIPANT
@@ -187,7 +172,7 @@ export function AboutPage() {
             {/* RIGHT: Two Stacked Founder Terminals */}
             <div className="lg:col-span-7 flex flex-col justify-between gap-4">
               {/* FOUNDER 1: ~/ishan_narayan_shukla.md */}
-              <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex-1 flex flex-col">
+              <div className="brutal-glass-ivory glass-sheen rounded-[12px] overflow-hidden flex-1 flex flex-col">
                 <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
@@ -243,7 +228,7 @@ export function AboutPage() {
               </div>
 
               {/* FOUNDER 2: ~/sanu_mishra.md */}
-              <div className="bg-[#F7C7CE] text-[#0B0B0B] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex-1 flex flex-col">
+              <div className="brutal-glass-rose glass-sheen rounded-[12px] overflow-hidden flex-1 flex flex-col">
                 <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
@@ -303,7 +288,7 @@ export function AboutPage() {
         {/* BELOW-THE-FOLD: SCOPE BOUNDARIES + ARCHITECTURE + ROADMAP */}
         <div className="px-2 sm:px-5 space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+            <div className="brutal-glass-ivory glass-sheen rounded-[10px] overflow-hidden">
               <div className="bg-[#161619] text-[#3CD07A] px-4 py-2 border-b-2 border-[#0B0B0B] font-mono text-xs font-bold">
                 &gt; IN SCOPE
               </div>
@@ -317,7 +302,7 @@ export function AboutPage() {
               </div>
             </div>
 
-            <div className="bg-[#EAD3C3] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+            <div className="brutal-glass-warm glass-sheen rounded-[10px] overflow-hidden">
               <div className="bg-[#161619] text-[#FFD400] px-4 py-2 border-b-2 border-[#0B0B0B] font-mono text-xs font-bold">
                 &gt; OUT OF SCOPE (HONEST LIMITS)
               </div>
@@ -333,7 +318,7 @@ export function AboutPage() {
               </div>
             </div>
 
-            <div className="bg-[#F7C7CE] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+            <div className="brutal-glass-rose glass-sheen rounded-[10px] overflow-hidden">
               <div className="bg-[#161619] text-[#F7C2CC] px-4 py-2 border-b-2 border-[#0B0B0B] font-mono text-xs font-bold flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 STACK &amp; PRIVACY DISCLOSURE
@@ -378,7 +363,7 @@ export function AboutPage() {
           </div>
 
           {/* Bottom CTA */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border-2 border-[#0B0B0B] shadow-[6px_6px_0_#0B0B0B] bg-[#F3EDE2] text-[#0B0B0B] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] brutal-glass-ivory glass-sheen p-6">
             <div>
               <h3 className="font-cinema font-extrabold text-3xl uppercase">
                 Explore the Source &amp; Try UnFOG

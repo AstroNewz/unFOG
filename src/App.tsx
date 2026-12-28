@@ -87,15 +87,8 @@ function RouteEffects() {
 
 function NotFoundPage() {
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-hidden flex flex-col justify-between">
-      {/* SUPPLIED BACKGROUND IMAGE (Moon + Alpine Mountains + Yellow Diagonal Beam) */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
-        style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
-        aria-hidden="true"
-      />
-
-      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-7 pt-4 pb-4 flex-1 flex flex-col justify-between gap-4">
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] overflow-hidden flex flex-col justify-between">
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto gutter-8 pt-4 pb-4 flex-1 flex flex-col justify-between gap-4">
         {/* MAIN 404 STAGE WITH 4 VIEWFINDER CORNER BRACKETS */}
         <div className="relative flex-1 flex items-center justify-center px-3 sm:px-6 py-4">
           {/* Top-Left White Corner Bracket */}
@@ -119,8 +112,8 @@ function NotFoundPage() {
             aria-hidden="true"
           />
 
-          {/* CENTERED BLUSH-PINK 404 TERMINAL MODAL */}
-          <div className="max-w-[820px] w-full bg-[#F7C7CE] text-[#0B0B0B] border-[3px] border-[#ECE7DC] ring-2 ring-[#0B0B0B] rounded-[12px] shadow-[12px_12px_0_#0B0B0B] overflow-hidden">
+          {/* CENTERED ROSE GLASS-BRUTALIST 404 TERMINAL MODAL */}
+          <div className="max-w-[820px] w-full brutal-glass-rose glass-sheen rounded-[12px] overflow-hidden">
             {/* Dark Terminal Header */}
             <div className="bg-[#161619] px-5 py-3 border-b-[2.5px] border-[#0B0B0B] flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-[#E45865]" />

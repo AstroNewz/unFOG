@@ -159,23 +159,8 @@ export function BenchmarksPage() {
   ];
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
-      <div
-        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
-        style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
-        aria-hidden="true"
-      />
-      <div
-        className="fixed inset-0 top-24 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.74) 100%)',
-        }}
-        aria-hidden="true"
-      />
-      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
-
-      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] overflow-x-hidden">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid Over Unified Locked Backdrop */}
       <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pt-4 pb-12">
         <div className="relative px-2 sm:px-4 pt-2 space-y-6">
           <div
@@ -189,10 +174,10 @@ export function BenchmarksPage() {
 
           {/* HEADER BLOCK — Visual Hierarchy & Type Scale */}
           <div className="space-y-3">
-            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+            <div className="glass-2 glass-sheen rounded-[6px] px-3.5 py-1.5 inline-flex flex-wrap items-center gap-2">
               <span className="eyebrow font-bold">FIG. 04 // 50-TEST ADVERSARIAL BENCH</span>
               <span className="ink-3">·</span>
-              <span className="font-mono type-caption normal-case ink-2">
+              <span className="font-mono type-caption normal-case ink-1">
                 Deterministic Reliability, Contradiction, Hindi &amp; Prompt-Injection Evaluation
               </span>
             </div>
@@ -252,9 +237,9 @@ export function BenchmarksPage() {
             <BenchmarkTableSkeleton />
           ) : (
             <>
-              {/* 4 LIVE METRIC TERMINAL CARDS: ~/truth, ~/accuracy, ~/speed, ~/defense */}
+              {/* 4 LIVE METRIC GLASS-BRUTALIST CARDS: ~/truth, ~/accuracy, ~/speed, ~/defense */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-[#7E6F3E] text-[#FFFFFF] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
+                <div className="brutal-glass-olive glass-sheen rounded-[10px] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
                     <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
@@ -277,7 +262,7 @@ export function BenchmarksPage() {
                   </div>
                 </div>
 
-                <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
+                <div className="brutal-glass-ivory glass-sheen rounded-[10px] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
                     <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
@@ -300,7 +285,7 @@ export function BenchmarksPage() {
                   </div>
                 </div>
 
-                <div className="bg-[#B38F82] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
+                <div className="brutal-glass-warm glass-sheen rounded-[10px] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
                     <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
@@ -323,7 +308,7 @@ export function BenchmarksPage() {
                   </div>
                 </div>
 
-                <div className="bg-[#F6C8CF] text-[#0B0B0B] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden flex flex-col">
+                <div className="brutal-glass-rose glass-sheen rounded-[10px] overflow-hidden flex flex-col">
                   <div className="bg-[#161619] px-4 py-2 border-b-2 border-[#0B0B0B] flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
                     <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
@@ -347,8 +332,8 @@ export function BenchmarksPage() {
                 </div>
               </div>
 
-              {/* CREAM FILTER PILLS + SEARCH INPUT BAR */}
-              <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              {/* FROSTED IVORY GLASS-BRUTALIST FILTER PILLS + SEARCH INPUT BAR */}
+              <div className="brutal-glass-ivory glass-sheen rounded-[10px] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {filterButtons.map((btn) => {
                     const isActive = catFilter === btn.key;
@@ -382,8 +367,8 @@ export function BenchmarksPage() {
                 </div>
               </div>
 
-              {/* ROUNDED CREAM RESULTS TABLE */}
-              <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
+              {/* FROSTED IVORY GLASS-BRUTALIST RESULTS TABLE */}
+              <div className="brutal-glass-ivory glass-sheen rounded-[12px] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>

@@ -270,12 +270,12 @@ export function HighlightedRequest({
         </div>
       </div>
 
-      {/* Browser Scan Metadata Box */}
-      <div className="bg-[#F3EDE2] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
-        <div className="bg-[#161619] text-[#ECECEF] px-4 py-2 border-b-2 border-[#0B0B0B] font-mono text-xs">
+      {/* Browser Scan Metadata Box — Frosted Ivory Glass-Brutalist Window */}
+      <div className="brutal-glass-ivory glass-sheen rounded-[12px] overflow-hidden">
+        <div className="relative z-10 bg-[#141418]/92 text-[#ECECEF] px-4 h-10 border-b-2 border-[#0B0B0B] flex items-center font-mono text-xs">
           ~/2_scan_signals.log
         </div>
-        <div className="p-4 space-y-3">
+        <div className="relative z-10 p-4 space-y-3">
           <div className="grid grid-cols-2 gap-2.5 font-mono text-xs">
             <div className="bg-[#FFFFFF] border-2 border-[#0B0B0B] rounded-[5px] p-2.5">
               <div className="text-[10px] text-[#52525B] uppercase font-bold">Language Detected</div>

@@ -62,7 +62,6 @@ import {
 } from '@/engine/types';
 import { computeGoHoldGate, findExactReceiptSpan } from '@/engine/verifier';
 import { HighlightedRequest } from '@/components/studio/HighlightedRequest';
-import { AmbientLight } from '@/components/ui/AmbientLight';
 import { LabelBadge, SourceBadge } from '@/components/ui/Badges';
 import { BrutalButton } from '@/components/ui/BrutalButton';
 import { StudioReviewSkeleton } from '@/components/ui/BrutalSkeleton';
@@ -642,7 +641,7 @@ export function ReviewStudioPage() {
   const renderShareableLinkBanner = () => {
     if (!shareableLink) return null;
     return (
-      <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#0B0B0B] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+      <div className="brutal-glass-ivory glass-sheen rounded-[10px] overflow-hidden">
         <div className="bg-[#161619] text-[#ECECEF] px-4 py-2 border-b-2 border-[#0B0B0B] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
           <span className="inline-flex items-center gap-1.5">
             <Link2 className="w-3.5 h-3.5 text-[#FFD400]" />
@@ -992,24 +991,7 @@ export function ReviewStudioPage() {
   );
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
-      <div
-        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
-        style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
-        aria-hidden="true"
-      />
-      <div
-        className="fixed inset-0 top-24 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.78) 100%)',
-        }}
-        aria-hidden="true"
-      />
-      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
-      <div className="fixed inset-0 top-24 pointer-events-none z-0">
-        <AmbientLight intensity="workbench" gateTint={review.gate.status} />
-      </div>
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] overflow-x-hidden">
 
       {/* Live Toast */}
       {toast ? (
@@ -1038,10 +1020,10 @@ export function ReviewStudioPage() {
 
           {/* STUDIO HEADER ROW — Visual Hierarchy & Type Scale */}
           <div className="space-y-2">
-            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+            <div className="glass-2 glass-sheen rounded-[6px] px-3.5 py-1.5 inline-flex flex-wrap items-center gap-2">
               <span className="eyebrow font-bold">FIG. 02 // REVIEW STUDIO</span>
               <span className="ink-3">·</span>
-              <span className="font-mono type-caption normal-case ink-2">
+              <span className="font-mono type-caption normal-case ink-1">
                 Core Brief Analysis &amp; Scope Freeze Workbench
               </span>
             </div>
@@ -1110,7 +1092,7 @@ export function ReviewStudioPage() {
 
           {/* MIDDLE WORKBENCH ROW: client_request.txt (Left 9 cols) + REVIEW PIPELINE (Right 3 cols) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <div className="lg:col-span-9 bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex flex-col">
+            <div className="lg:col-span-9 brutal-glass-ivory glass-sheen rounded-[12px] overflow-hidden flex flex-col">
               <div className="bg-[#161619] text-[#ECECEF] px-4 py-2.5 border-b-2 border-[#0B0B0B] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
@@ -1434,9 +1416,9 @@ export function ReviewStudioPage() {
             </div>
           </div>
 
-          {/* BOTTOM CREAM-IVORY 5-TAB SWITCHER BAR */}
+          {/* BOTTOM FROSTED IVORY GLASS-BRUTALIST 5-TAB SWITCHER BAR */}
           <div
-            className="bg-[#F2ECE1] text-[#0B0B0B] border-2 border-[#0B0B0B] rounded-[8px] shadow-[6px_6px_0_#0B0B0B] px-3 sm:px-4 py-2"
+            className="brutal-glass-ivory glass-sheen rounded-[10px] px-3 sm:px-4 py-2"
             role="tablist"
             aria-label="Review Studio Output Views"
           >
@@ -2249,7 +2231,7 @@ export function ReviewStudioPage() {
                   <div className="space-y-5">
                     {renderShareableLinkBanner()}
 
-                    <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2px] border-[#0B0B0B] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+                    <div className="brutal-glass-ivory glass-sheen rounded-[10px] overflow-hidden">
                       <div className="bg-[#161619] text-[#ECECEF] px-4 py-2.5 border-b-2 border-[#0B0B0B] font-mono text-xs">
                         ~/reply_loop.md &mdash; Paste Signed Client Receipt (<code>ufr1...</code>)
                         or Text Reply -&gt; Brief v{review.version + 1}
