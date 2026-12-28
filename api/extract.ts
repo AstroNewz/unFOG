@@ -36,7 +36,11 @@ const ModelOutputSchema = z.object({
   items: z.array(RawItemSchema),
 });
 
-// Stateless sliding-window rate limiter (no client request text is ever logged or stored)
+type SupportedProvider = 'gemini' | 'openai' | 'groq' | 'openrouter';
+
+const VALID_PROVIDERS = new Set<SupportedProvider>(['gemini', 'openai', 'groq', 'openrouter']);
+
+// Stateless sliding-window rate limiter (no client request text or API key is ever logged or stored)
 const rateBucket = new Map<string, number[]>();
 
 function checkRateLimit(
@@ -54,11 +58,14 @@ function checkRateLimit(
   }
   timestamps.push(now);
   rateBucket.set(ip, timestamps);
-  return { limited: false, remaining: Math.max(0, limitPerMin - timestamps.length), retryAfterSec: 0 };
+  return {
+    limited: false,
+    remaining: Math.max(0, limitPerMin - timestamps.length),
+    retryAfterSec: 0,
+  };
 }
 
 function sanitizeUntrustedDelimiters(clientText: string): string {
-  // Neutralize XML tag breakout attempts inside untrusted pasted chats
   return clientText
     .replace(/<\s*\/?\s*client_request_data\s*>/gi, '[ESCAPED_TAG]')
     .replace(/<\s*\/?\s*system\s*>/gi, '[ESCAPED_SYSTEM_TAG]');
@@ -193,6 +200,12 @@ async function executeUpstreamWithRetry(
   throw lastErr;
 }
 
+function readHeaderString(val: string | string[] | undefined): string | undefined {
+  if (typeof val === 'string') return val.trim() || undefined;
+  if (Array.isArray(val) && val.length > 0) return val[0]?.trim() || undefined;
+  return undefined;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -227,12 +240,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const apiKey = process.env.LLM_API_KEY?.trim();
-  const provider = (process.env.LLM_PROVIDER?.trim().toLowerCase() || 'gemini') as
-    | 'gemini'
-    | 'openai'
-    | 'groq'
-    | 'openrouter';
+  // Support either server-configured LLM_API_KEY or optional stateless user session header (BYOK)
+  const headerKey = readHeaderString(req.headers['x-unfog-api-key']);
+  const headerProviderRaw = readHeaderString(req.headers['x-unfog-provider'])?.toLowerCase();
+  const headerModel = readHeaderString(req.headers['x-unfog-model']);
+
+  const apiKey = headerKey || process.env.LLM_API_KEY?.trim();
+  const rawProvider = (headerProviderRaw ||
+    process.env.LLM_PROVIDER?.trim().toLowerCase() ||
+    'gemini') as SupportedProvider;
+  const provider: SupportedProvider = VALID_PROVIDERS.has(rawProvider) ? rawProvider : 'gemini';
 
   if (!apiKey) {
     return res.status(503).json({
@@ -241,13 +258,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const defaultModels: Record<typeof provider, string> = {
+  const defaultModels: Record<SupportedProvider, string> = {
     gemini: 'gemini-2.0-flash',
     openai: 'gpt-4o-mini',
     groq: 'llama-3.3-70b-versatile',
     openrouter: 'google/gemini-2.0-flash-001',
   };
-  const model = process.env.LLM_MODEL?.trim() || defaultModels[provider];
+  const model =
+    headerModel ||
+    (!headerProviderRaw ? process.env.LLM_MODEL?.trim() : undefined) ||
+    defaultModels[provider];
+
   const systemPrompt = buildSystemPrompt(
     parsedBody.data.pack,
     parsedBody.data.hinglishMode,
@@ -262,7 +283,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return callGemini(apiKey, model, systemPrompt, safeClientText);
       }
       const baseUrl =
-        process.env.LLM_BASE_URL?.trim() ||
+        (!headerProviderRaw ? process.env.LLM_BASE_URL?.trim() : undefined) ||
         (provider === 'groq'
           ? 'https://api.groq.com/openai/v1'
           : provider === 'openrouter'

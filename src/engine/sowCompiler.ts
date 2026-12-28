@@ -654,12 +654,56 @@ export function exportSowAsPrintableHtml(sow: CompiledSow): string {
 }
 
 /**
- * Opens the print-ready Statement of Work in a clean print window and invokes
- * the browser's native Save-as-PDF / Print dialog.
+ * Renders the print-ready Statement of Work in an invisible in-page iframe and
+ * invokes the browser's native Save-as-PDF / Print dialog directly inside the
+ * user gesture (never blocked by popup blockers on desktop or mobile), with
+ * `window.open` fallback if iframe printing is restricted.
  */
 export function triggerSowPdfPrint(sow: CompiledSow): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   const html = exportSowAsPrintableHtml(sow);
+
+  try {
+    const existing = document.getElementById('unfog-sow-print-frame');
+    if (existing) existing.remove();
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'unfog-sow-print-frame';
+    iframe.title = 'UnFOG Statement of Work Print Frame';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentDocument || iframe.contentWindow?.document;
+    const frameWin = iframe.contentWindow;
+    if (frameDoc && frameWin) {
+      frameDoc.open();
+      frameDoc.write(html);
+      frameDoc.close();
+
+      window.setTimeout(() => {
+        try {
+          frameWin.focus();
+          frameWin.print();
+        } finally {
+          window.setTimeout(() => {
+            iframe.remove();
+          }, 2000);
+        }
+      }, 150);
+      return true;
+    }
+    iframe.remove();
+  } catch {
+    // Fall through to window.open fallback
+  }
+
   const printWin = window.open('', '_blank', 'width=920,height=860');
   if (!printWin) return false;
   printWin.document.open();
@@ -670,7 +714,7 @@ export function triggerSowPdfPrint(sow: CompiledSow): boolean {
     try {
       printWin.print();
     } catch {
-      // User can also click the Print button inside the preview toolbar
+      // Toolbar inside preview window also provides a Print button
     }
   }, 240);
   return true;

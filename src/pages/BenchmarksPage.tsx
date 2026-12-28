@@ -474,7 +474,7 @@ export function BenchmarksPage() {
 
                             <td className="py-3.5 px-4 whitespace-nowrap align-middle text-right">
                               <Link
-                                to={`/app?text=${encodeURIComponent(row.testCase.input)}`}
+                                to={`/app?case=${encodeURIComponent(row.testCase.id)}`}
                                 className="inline-flex items-center gap-1.5 font-sans text-xs font-bold px-3.5 py-1.5 bg-[#F6D2D8] hover:bg-[#FFD400] text-[#0B0B0B] rounded-[6px] border-[1.5px] border-[#0B0B0B] transition-colors"
                               >
                                 <span>View Details</span>

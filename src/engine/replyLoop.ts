@@ -7,11 +7,31 @@ import {
 } from './shareLink';
 import type {
   BriefReview,
+  ChecklistItem,
   ReplyDiff,
   ReplyDiffEntry,
   VerifiedReviewItem,
 } from './types';
 import { computeGoHoldGate, findExactReceiptSpan } from './verifier';
+
+/**
+ * Preserves user-checked state (`checked: true`) and user-added custom checklist items (`chk-user-*`)
+ * whenever a brief is recompiled during edits or Reply Loop upgrades.
+ */
+export function mergeChecklistState(
+  previousChecklist: ChecklistItem[],
+  nextChecklist: ChecklistItem[]
+): ChecklistItem[] {
+  const checkedIds = new Set(previousChecklist.filter((c) => c.checked).map((c) => c.id));
+  const customItems = previousChecklist.filter((c) => c.id.startsWith('chk-user-'));
+  const merged = nextChecklist.map((c) => (checkedIds.has(c.id) ? { ...c, checked: true } : c));
+  for (const custom of customItems) {
+    if (!merged.some((m) => m.id === custom.id)) {
+      merged.push(custom);
+    }
+  }
+  return merged;
+}
 
 interface OptionSelection {
   questionNum: number;
@@ -173,7 +193,11 @@ export function applyVerifiedSignedReply(
   }
 
   const newGate = computeGoHoldGate(updatedItems);
-  const updatedBrief = compileBrief(review.title, nextVersion, updatedItems, newGate);
+  const compiled = compileBrief(review.title, nextVersion, updatedItems, newGate);
+  const updatedBrief = {
+    ...compiled,
+    checklist: mergeChecklistState(review.brief.checklist, compiled.checklist),
+  };
   const updatedQuestions = buildCollapseQuestions(updatedItems, review.pack);
 
   const summaryReplyDisplay =
@@ -433,7 +457,11 @@ export function applyClientReply(
   }
 
   const newGate = computeGoHoldGate(updatedItems);
-  const updatedBrief = compileBrief(review.title, nextVersion, updatedItems, newGate);
+  const compiled = compileBrief(review.title, nextVersion, updatedItems, newGate);
+  const updatedBrief = {
+    ...compiled,
+    checklist: mergeChecklistState(review.brief.checklist, compiled.checklist),
+  };
   const updatedQuestions = buildCollapseQuestions(updatedItems, review.pack);
 
   const diff: ReplyDiff = {

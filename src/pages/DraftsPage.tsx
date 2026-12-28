@@ -1,26 +1,39 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Check,
   Database,
   Download,
   FilePlus2,
   Info,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react';
-import { clearAllDrafts, deleteDraft, loadDrafts } from '@/engine/storage';
+import { clearAllDrafts, deleteDraft, importDraftsFromJson, loadDrafts } from '@/engine/storage';
 import type { BriefReview } from '@/engine/types';
 import { GateBadge } from '@/components/ui/Badges';
 import { BrutalButton } from '@/components/ui/BrutalButton';
 
 type TimeFilter = 'ALL' | 'TODAY' | '7D' | '30D';
+type GateFilter = 'ALL' | 'GO' | 'HOLD';
 
 export function DraftsPage() {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [drafts, setDrafts] = useState<BriefReview[]>(() => loadDrafts());
   const [query, setQuery] = useState('');
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('ALL');
+  const [gateFilter, setGateFilter] = useState<GateFilter>('ALL');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [vaultToast, setVaultToast] = useState<string | null>(null);
+
+  const notifyVault = (msg: string) => {
+    setVaultToast(msg);
+    window.setTimeout(() => {
+      setVaultToast((prev) => (prev === msg ? null : prev));
+    }, 3400);
+  };
 
   const visibleDrafts = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -28,6 +41,10 @@ export function DraftsPage() {
     const dayMs = 24 * 60 * 60 * 1000;
 
     return drafts.filter((d) => {
+      if (gateFilter !== 'ALL' && d.gate.status !== gateFilter) {
+        return false;
+      }
+
       if (timeFilter !== 'ALL') {
         const updatedMs = new Date(d.updatedAt).getTime();
         if (!Number.isNaN(updatedMs)) {
@@ -43,10 +60,26 @@ export function DraftsPage() {
       return (
         d.title.toLowerCase().includes(q) ||
         d.scan.maskedText.toLowerCase().includes(q) ||
+        d.pack.toLowerCase().includes(q) ||
         dateStr.includes(q)
       );
     });
-  }, [drafts, query, timeFilter]);
+  }, [drafts, query, timeFilter, gateFilter]);
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const { importedCount, drafts: merged } = importDraftsFromJson(text);
+      setDrafts(merged);
+      window.dispatchEvent(new Event('unfog-drafts-updated'));
+      notifyVault(`Imported ${importedCount} draft${importedCount === 1 ? '' : 's'} into Local Vault.`);
+    } catch (err) {
+      notifyVault(err instanceof Error ? err.message : 'Invalid JSON backup file.');
+    }
+  };
 
   const handleDelete = (id: string) => {
     const next = deleteDraft(id);
@@ -139,6 +172,22 @@ export function DraftsPage() {
               </p>
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleImportJson}
+                  className="hidden"
+                />
+                <BrutalButton
+                  variant="white"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Import JSON
+                </BrutalButton>
+
                 {drafts.length > 0 ? (
                   <>
                     <BrutalButton variant="white" size="sm" onClick={handleExportAll}>
@@ -174,21 +223,56 @@ export function DraftsPage() {
             </div>
           </div>
 
-          {/* FROSTED IVORY GLASS-BRUTALIST SEARCH BAR + TIME FILTER PILLS */}
-          <div className="brutal-glass-ivory glass-sheen rounded-[10px] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-3xl">
+          {vaultToast ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="bg-[#121214] text-[#FFD400] border-2 border-[#ECE7DC] rounded-[8px] px-4 py-2.5 font-mono text-xs font-bold flex items-center gap-2 shadow-[4px_4px_0_#0B0B0B]"
+            >
+              <Check className="w-4 h-4 text-[#3CD07A] shrink-0" />
+              <span>{vaultToast}</span>
+            </div>
+          ) : null}
+
+          {/* FROSTED IVORY GLASS-BRUTALIST SEARCH BAR + GATE & TIME FILTER PILLS */}
+          <div className="brutal-glass-ivory glass-sheen rounded-[10px] px-4 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-2xl">
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0B0B0B]" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search drafts by title, content, or date..."
-                aria-label="Search drafts by title, content, or date"
+                placeholder="Search drafts by title, content, pack, or date..."
+                aria-label="Search drafts by title, content, pack, or date"
                 className="w-full pl-10 pr-4 py-2 bg-[#FFFFFF] text-[#0B0B0B] placeholder:text-[#52525B] rounded-[5px] border-[1.5px] border-[#0B0B0B] font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {(['ALL', 'GO', 'HOLD'] as const).map((gf) => {
+                const isGateActive = gateFilter === gf;
+                return (
+                  <button
+                    key={`gate-${gf}`}
+                    type="button"
+                    onClick={() => setGateFilter(gf)}
+                    className={`font-mono font-bold text-xs uppercase px-3 py-1.5 rounded-[6px] cursor-pointer transition-all ${
+                      isGateActive
+                        ? gf === 'GO'
+                          ? 'bg-[#3CD07A] text-[#0B0B0B] border-2 border-[#0B0B0B]'
+                          : gf === 'HOLD'
+                            ? 'bg-[#EC5B82] text-[#0B0B0B] border-2 border-[#0B0B0B]'
+                            : 'bg-[#121214] text-[#FFD400] border-2 border-[#FFD400]'
+                        : 'bg-[#FFFFFF] hover:bg-[#FFD400]/30 text-[#0B0B0B] border-[1.5px] border-[#0B0B0B]'
+                    }`}
+                  >
+                    {gf === 'ALL' ? 'GATE: ALL' : `GATE: ${gf}`}
+                  </button>
+                );
+              })}
+
+              <span className="hidden sm:inline-block w-[1.5px] h-5 bg-[#0B0B0B]/25 mx-0.5" />
+
               {timeFilterButtons.map((btn) => {
                 const isActive = timeFilter === btn.key;
                 return (

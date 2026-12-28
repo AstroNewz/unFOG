@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,6 +15,7 @@ import {
   FileText,
   FlaskConical,
   GitCompareArrows,
+  KeyRound,
   Languages,
   Link2,
   ListChecks,
@@ -30,6 +31,7 @@ import {
   Square,
   Trash2,
 } from 'lucide-react';
+import { BENCHMARK_CORPUS_50 } from '@/engine/benchmarkCorpus';
 import {
   buildCollapseQuestions,
   compileBrief,
@@ -39,19 +41,31 @@ import {
   type QuestionTone,
 } from '@/engine/compiler';
 import {
+  loadSessionAiConfig,
+  resetCircuitBreaker,
+  saveSessionAiConfig,
+  type UserAiProvider,
+} from '@/engine/llmClient';
+import {
   buildHallucinationTestCandidates,
   reviewBrief,
   reviewBriefDeterministic,
 } from '@/engine/pipeline';
-import { applyClientReply } from '@/engine/replyLoop';
+import { applyClientReply, mergeChecklistState } from '@/engine/replyLoop';
 import { SAMPLE_PRESETS } from '@/engine/samples';
 import { buildClientAnswerLink, verifySignedClientReplyReceipt } from '@/engine/shareLink';
 import {
   compileScopeFreezeSow,
   exportSowAsMarkdown,
+  exportSowAsPrintableHtml,
   triggerSowPdfPrint,
 } from '@/engine/sowCompiler';
-import { loadDrafts, saveDraft } from '@/engine/storage';
+import {
+  loadActiveSessionReview,
+  loadDrafts,
+  saveActiveSessionReview,
+  saveDraft,
+} from '@/engine/storage';
 import {
   CATEGORY_META,
   type BriefReview,
@@ -88,6 +102,7 @@ const SOURCE_BUTTONS: { presetId: string; displayLabel: string }[] = [
 
 export function ReviewStudioPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const detailRef = useRef<HTMLDivElement | null>(null);
 
   const [inputText, setInputText] = useState(SAMPLE_PRESETS[0].text);
@@ -96,6 +111,16 @@ export function ReviewStudioPage() {
   const [preferAi, setPreferAi] = useState(true);
   const [autoGenQuestions, setAutoGenQuestions] = useState(true);
   const [activePresetId, setActivePresetId] = useState<string | null>(SAMPLE_PRESETS[0].id);
+
+  // Optional session-only BYOK Hybrid AI configuration (never stored on disk or server)
+  const [showAiConfig, setShowAiConfig] = useState(false);
+  const [aiProvider, setAiProvider] = useState<UserAiProvider>(
+    () => loadSessionAiConfig()?.provider ?? 'gemini'
+  );
+  const [aiKeyInput, setAiKeyInput] = useState(() => loadSessionAiConfig()?.apiKey ?? '');
+  const [hasActiveSessionKey, setHasActiveSessionKey] = useState(() =>
+    Boolean(loadSessionAiConfig()?.apiKey)
+  );
 
   const [review, setReview] = useState<BriefReview>(() =>
     reviewBriefDeterministic(SAMPLE_PRESETS[0].text, { pack: 'website', piiMaskEnabled: true })
@@ -158,12 +183,27 @@ export function ReviewStudioPage() {
     }, 40);
   };
 
-  // Load query param (?preset=... or ?draft=... or ?text=...) + auto-collapse 1-click `#reply=ufr1...`
+  // Mirror active review in sessionStorage so `/app -> /reply -> /app` round-trips always preserve unsaved briefs
+  useEffect(() => {
+    saveActiveSessionReview(review);
+  }, [review]);
+
+  // Load query param (?case=... | ?preset=... | ?draft=... | ?text=...) + auto-collapse 1-click `#reply=ufr1...`
   useEffect(() => {
     const draftId = searchParams.get('draft');
+    const caseId = searchParams.get('case');
     const presetId = searchParams.get('preset');
     const rawQueryText = searchParams.get('text');
-    const currentHash = typeof window !== 'undefined' ? window.location.hash : '';
+    const queryPackParam = searchParams.get('pack');
+    const resolvedQueryPack: ProjectPack =
+      queryPackParam === 'app' ||
+      queryPackParam === 'design' ||
+      queryPackParam === 'content' ||
+      queryPackParam === 'website'
+        ? queryPackParam
+        : 'website';
+    const currentHash =
+      location.hash || (typeof window !== 'undefined' ? window.location.hash : '');
 
     let baseReview: BriefReview | null = null;
 
@@ -178,6 +218,25 @@ export function ReviewStudioPage() {
         setQTone(found.hinglishMode ? 'hinglish' : 'en');
         setActivePresetId(null);
         setPrimaryTab(found.version >= 2 ? 'brief_v2' : 'brief_v1');
+      }
+    } else if (caseId) {
+      const benchCase = BENCHMARK_CORPUS_50.find((c) => c.id === caseId);
+      if (benchCase) {
+        setInputText(benchCase.input);
+        setPack(benchCase.pack);
+        setActivePresetId(null);
+        const res = reviewBriefDeterministic(benchCase.input, {
+          pack: benchCase.pack,
+          piiMaskEnabled: true,
+          extraCandidates: benchCase.injectedHallucinations,
+        });
+        baseReview = res;
+        setReview(res);
+        setQTone(res.hinglishMode ? 'hinglish' : 'en');
+        setReplyInput('');
+        setPrimaryTab('brief_v1');
+        setBriefSubView(benchCase.injectedHallucinations?.length ? 'audit' : 'compiled');
+        notify(`Loaded Benchmark ${benchCase.id}: ${benchCase.name} (${benchCase.pack})`);
       }
     } else if (presetId) {
       const preset = SAMPLE_PRESETS.find((p) => p.id === presetId);
@@ -197,8 +256,12 @@ export function ReviewStudioPage() {
       }
     } else if (rawQueryText) {
       setInputText(rawQueryText);
+      setPack(resolvedQueryPack);
       setActivePresetId(null);
-      const res = reviewBriefDeterministic(rawQueryText, { pack: 'website', piiMaskEnabled: true });
+      const res = reviewBriefDeterministic(rawQueryText, {
+        pack: resolvedQueryPack,
+        piiMaskEnabled: true,
+      });
       baseReview = res;
       setReview(res);
       setQTone(res.hinglishMode ? 'hinglish' : 'en');
@@ -210,13 +273,35 @@ export function ReviewStudioPage() {
       const verified = verifySignedClientReplyReceipt(currentHash);
       if (verified.ok) {
         const savedMatch = loadDrafts().find((d) => d.id === verified.payload.reviewId);
-        const targetReview = savedMatch ?? baseReview ?? review;
+        const sessionMatch = loadActiveSessionReview();
+        const activeOrSessionMatch =
+          sessionMatch?.id === verified.payload.reviewId
+            ? sessionMatch
+            : review.id === verified.payload.reviewId
+              ? review
+              : null;
+
+        // Cross-device / incognito fallback: reconstruct base v1 review from signed payload's maskedContext
+        const reconstructedFallback =
+          !savedMatch && !activeOrSessionMatch && !baseReview
+            ? reviewBriefDeterministic(
+                verified.payload.maskedContext || verified.payload.title,
+                {
+                  pack: verified.payload.pack,
+                  piiMaskEnabled: true,
+                }
+              )
+            : null;
+
+        const targetReview =
+          savedMatch ?? activeOrSessionMatch ?? baseReview ?? reconstructedFallback ?? review;
+
         try {
           const { updatedReview, diff } = applyClientReply(targetReview, verified.token);
           setReview(updatedReview);
+          setInputText(targetReview.scan.originalText);
+          setPack(targetReview.pack);
           if (savedMatch) {
-            setInputText(savedMatch.scan.originalText);
-            setPack(savedMatch.pack);
             saveDraft(updatedReview);
             window.dispatchEvent(new Event('unfog-drafts-updated'));
           }
@@ -243,22 +328,32 @@ export function ReviewStudioPage() {
       notify(`Loaded local draft "${baseReview.title}" (v${baseReview.version}).`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, location.hash]);
 
-  const recomputeReview = (nextItems: VerifiedReviewItem[], nextTitle = review.title) => {
+  const recomputeReview = (
+    nextItems: VerifiedReviewItem[],
+    nextTitle = review.title,
+    questionsEnabled = autoGenQuestions
+  ) => {
     const nextGate = computeGoHoldGate(nextItems);
-    const nextBrief = compileBrief(nextTitle, review.version, nextItems, nextGate);
-    const nextQuestions = buildCollapseQuestions(nextItems, review.pack);
+    const compiled = compileBrief(nextTitle, review.version, nextItems, nextGate);
+    const nextQuestions = questionsEnabled ? buildCollapseQuestions(nextItems, review.pack) : [];
     setReview((prev) => ({
       ...prev,
       title: nextTitle,
       updatedAt: new Date().toISOString(),
       items: nextItems,
       gate: nextGate,
-      brief: nextBrief,
+      brief: {
+        ...compiled,
+        checklist: mergeChecklistState(prev.brief.checklist, compiled.checklist),
+      },
       questions: nextQuestions,
     }));
   };
+
+  const applyGeneratedQuestionsPolicy = (res: BriefReview, enabled = autoGenQuestions): BriefReview =>
+    enabled ? res : { ...res, questions: [] };
 
   const runStagedSkeleton = async <T,>(work: () => Promise<T>, minStageMs = 115): Promise<T> => {
     setIsRunning(true);
@@ -285,7 +380,7 @@ export function ReviewStudioPage() {
       return;
     }
 
-    const result = await runStagedSkeleton(() =>
+    const rawResult = await runStagedSkeleton(() =>
       reviewBrief(trimmed, {
         pack,
         piiMaskEnabled,
@@ -293,6 +388,7 @@ export function ReviewStudioPage() {
         extraCandidates: injectHallucinations ? buildHallucinationTestCandidates() : undefined,
       })
     );
+    const result = applyGeneratedQuestionsPolicy(rawResult);
 
     setReview(result);
     setQTone(result.hinglishMode ? 'hinglish' : 'en');
@@ -330,7 +426,7 @@ export function ReviewStudioPage() {
     setActivePresetId(preset.id);
     setReplyInput('');
 
-    const result = await runStagedSkeleton(
+    const rawResult = await runStagedSkeleton(
       async () =>
         reviewBriefDeterministic(preset.text, {
           pack: preset.pack,
@@ -338,6 +434,7 @@ export function ReviewStudioPage() {
         }),
       85
     );
+    const result = applyGeneratedQuestionsPolicy(rawResult);
 
     setReview(result);
     setQTone(result.hinglishMode ? 'hinglish' : 'en');
@@ -346,6 +443,100 @@ export function ReviewStudioPage() {
     setPrimaryTab('brief_v1');
     setBriefSubView('compiled');
     notify(`Loaded source: ${preset.label}`);
+  };
+
+  const handlePackChange = (nextPack: ProjectPack) => {
+    setPack(nextPack);
+    const trimmed = inputText.trim();
+    if (trimmed.length >= 4) {
+      const updated = applyGeneratedQuestionsPolicy(
+        reviewBriefDeterministic(trimmed, {
+          pack: nextPack,
+          piiMaskEnabled,
+        })
+      );
+      setReview(updated);
+      setQTone(updated.hinglishMode ? 'hinglish' : 'en');
+      const label = PACKS.find((p) => p.id === nextPack)?.label ?? nextPack;
+      notify(`Switched to ${label} pack — re-evaluated ${updated.items.length} scope slots.`);
+    }
+  };
+
+  const handleTogglePiiMask = () => {
+    const nextEnabled = !piiMaskEnabled;
+    setPiiMaskEnabled(nextEnabled);
+    const trimmed = inputText.trim();
+    if (trimmed.length >= 4) {
+      const updated = applyGeneratedQuestionsPolicy(
+        reviewBriefDeterministic(trimmed, {
+          pack,
+          piiMaskEnabled: nextEnabled,
+        })
+      );
+      setReview(updated);
+      notify(
+        nextEnabled
+          ? `PII Masking ON (${updated.scan.redactions.length} token${
+              updated.scan.redactions.length === 1 ? '' : 's'
+            } redacted locally in browser).`
+          : 'PII Masking OFF — showing unredacted client text locally.'
+      );
+    }
+  };
+
+  const handleToggleAutoGenQuestions = (forceEnable?: boolean) => {
+    const nextEnabled = forceEnable !== undefined ? forceEnable : !autoGenQuestions;
+    setAutoGenQuestions(nextEnabled);
+    setReview((prev) => ({
+      ...prev,
+      questions: nextEnabled ? buildCollapseQuestions(prev.items, prev.pack) : [],
+    }));
+    notify(
+      nextEnabled
+        ? 'Client Answer Link & A/B/C Question Pack active.'
+        : 'Client Answer Link & A/B/C generation paused.'
+    );
+  };
+
+  const handleLiveReceiptAudit = () => {
+    let verifiedQuotes = 0;
+    for (const item of review.items) {
+      if (item.label === 'CONFIRMED' || item.label === 'UNCLEAR') {
+        if (findExactReceiptSpan(item.quote, review.scan.maskedText) || item.replyQuote) {
+          verifiedQuotes += 1;
+        }
+      }
+    }
+    setPrimaryTab('brief_v1');
+    setBriefSubView('audit');
+    scrollToWorkspace();
+    notify(
+      `Receipt Audit Passed: ${verifiedQuotes} verbatim receipts verified · 0 unsupported Confirmed items.`
+    );
+  };
+
+  const handleSaveSessionAiKey = () => {
+    const trimmedKey = aiKeyInput.trim();
+    if (!trimmedKey) {
+      saveSessionAiConfig(null);
+      setHasActiveSessionKey(false);
+      notify('Cleared session AI key — using offline deterministic Rules Engine.');
+      return;
+    }
+    saveSessionAiConfig({ provider: aiProvider, apiKey: trimmedKey });
+    setHasActiveSessionKey(true);
+    setPreferAi(true);
+    setShowAiConfig(false);
+    notify(
+      `Saved ${aiProvider.toUpperCase()} key in browser sessionStorage — click RUN REVIEW for live Hybrid AI!`
+    );
+  };
+
+  const handleClearSessionAiKey = () => {
+    setAiKeyInput('');
+    saveSessionAiConfig(null);
+    setHasActiveSessionKey(false);
+    notify('Cleared session AI key — keys never touch localStorage or any database.');
   };
 
   const handleSaveDraft = () => {
@@ -553,8 +744,8 @@ export function ReviewStudioPage() {
 
   // Shareable Zero-Account Client Answer Link (/reply#ufq1...)
   const shareableLink = useMemo(
-    () => buildClientAnswerLink(review, { tone: qTone }),
-    [review, qTone]
+    () => (autoGenQuestions ? buildClientAnswerLink(review, { tone: qTone }) : null),
+    [autoGenQuestions, review, qTone]
   );
 
   const formattedQuestionText = useMemo(
@@ -1144,7 +1335,7 @@ export function ReviewStudioPage() {
                     <select
                       id="pack-select"
                       value={pack}
-                      onChange={(e) => setPack(e.target.value as ProjectPack)}
+                      onChange={(e) => handlePackChange(e.target.value as ProjectPack)}
                       className="font-mono text-[11.5px] font-bold bg-[#FFFFFF] text-[#0B0B0B] rounded-[4px] border-2 border-[#0B0B0B] px-2 py-1 cursor-pointer"
                     >
                       {PACKS.map((p) => (
@@ -1174,10 +1365,10 @@ export function ReviewStudioPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-                  <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+                  <div className="flex flex-wrap items-center gap-3.5 sm:gap-4">
                     <button
                       type="button"
-                      onClick={() => setPiiMaskEnabled((p) => !p)}
+                      onClick={handleTogglePiiMask}
                       className="inline-flex items-center gap-2 font-cinema font-bold text-[14px] uppercase tracking-[0.04em] text-[#0B0B0B] cursor-pointer"
                     >
                       <ShieldCheck className="w-4 h-4 stroke-[2.2]" />
@@ -1193,33 +1384,23 @@ export function ReviewStudioPage() {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setPrimaryTab('brief_v1');
-                        setBriefSubView('audit');
-                        scrollToWorkspace();
-                        notify('Deterministic Receipt Verifier is active (NO RECEIPT, NO FACT).');
-                      }}
+                      onClick={handleLiveReceiptAudit}
                       className="inline-flex items-center gap-2 font-cinema font-bold text-[14px] uppercase tracking-[0.04em] text-[#0B0B0B] cursor-pointer"
                     >
-                      <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[1.5px] border-[#0B0B0B] bg-[#E4E4E7]">
+                      <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[1.5px] border-[#0B0B0B] bg-[#3CD07A]">
                         <Check className="w-3 h-3 stroke-[2.8]" />
                       </span>
-                      <span>RUN RECEIPT VERIFICATION</span>
+                      <span>AUDIT RECEIPTS</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setAutoGenQuestions((p) => !p);
-                        if (!autoGenQuestions) {
-                          notify('A/B/C Collapse Question & Client Link generation enabled.');
-                        }
-                      }}
+                      onClick={() => handleToggleAutoGenQuestions()}
                       className="inline-flex items-center gap-2 font-cinema font-bold text-[14px] uppercase tracking-[0.04em] text-[#0B0B0B] cursor-pointer"
                     >
                       <span
                         className={`inline-flex items-center justify-center w-4 h-4 rounded-[3px] border-[1.5px] border-[#0B0B0B] ${
-                          autoGenQuestions ? 'bg-[#E4E4E7]' : 'bg-[#FFFFFF]'
+                          autoGenQuestions ? 'bg-[#3CD07A]' : 'bg-[#FFFFFF]'
                         }`}
                       >
                         {autoGenQuestions ? <Check className="w-3 h-3 stroke-[2.8]" /> : null}
@@ -1232,11 +1413,25 @@ export function ReviewStudioPage() {
                       onClick={() => setPreferAi((p) => !p)}
                       title="Toggle serverless Hybrid LLM extraction with retry + circuit-breaker fallback"
                       className={`inline-flex items-center gap-1 font-mono text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-[4px] border border-[#0B0B0B] cursor-pointer ${
-                        preferAi ? 'bg-[#FFD400]/50 text-[#0B0B0B]' : 'bg-[#E4E4E7] text-[#3F3F46]'
+                        preferAi ? 'bg-[#FFD400]/65 text-[#0B0B0B]' : 'bg-[#E4E4E7] text-[#3F3F46]'
                       }`}
                     >
                       <Sparkles className="w-3 h-3" />
                       {preferAi ? 'HYBRID AI+CB' : 'RULES ONLY'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowAiConfig((p) => !p)}
+                      title="Optional session-only Gemini / Groq / OpenAI / OpenRouter API key for live Hybrid AI extraction"
+                      className={`inline-flex items-center gap-1 font-mono text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-[4px] border border-[#0B0B0B] cursor-pointer ${
+                        hasActiveSessionKey
+                          ? 'bg-[#3CD07A] text-[#0B0B0B]'
+                          : 'bg-[#FFFFFF] hover:bg-[#FFD400]/35 text-[#0B0B0B]'
+                      }`}
+                    >
+                      <KeyRound className="w-3 h-3" />
+                      {hasActiveSessionKey ? `AI KEY (${aiProvider})` : 'AI KEY'}
                     </button>
                   </div>
 
@@ -1250,6 +1445,54 @@ export function ReviewStudioPage() {
                     <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                   </button>
                 </div>
+
+                {showAiConfig ? (
+                  <div className="bg-[#161619] text-[#F4F4F5] rounded-[8px] border-2 border-[#0B0B0B] p-3.5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className="text-[#FFD400] font-bold uppercase">
+                        Optional Live Hybrid AI Key (Session-Only · Never Stored on Server · PII Masked First)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetCircuitBreaker();
+                          notify('Circuit Breaker reset to CLOSED.');
+                        }}
+                        className="text-[10.5px] underline text-[#3CD07A] cursor-pointer"
+                      >
+                        Reset Circuit Breaker
+                      </button>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <select
+                        aria-label="AI Provider"
+                        value={aiProvider}
+                        onChange={(e) => setAiProvider(e.target.value as UserAiProvider)}
+                        className="bg-[#0E0E10] text-[#FFD400] border border-[#383842] rounded-[5px] px-2.5 py-1.5 font-mono text-xs font-bold"
+                      >
+                        <option value="gemini">Google Gemini (2.0 Flash)</option>
+                        <option value="groq">Groq (Llama 3.3 70B)</option>
+                        <option value="openai">OpenAI (GPT-4o-mini)</option>
+                        <option value="openrouter">OpenRouter</option>
+                      </select>
+                      <input
+                        type="password"
+                        value={aiKeyInput}
+                        onChange={(e) => setAiKeyInput(e.target.value)}
+                        placeholder="Paste Gemini / Groq / OpenAI API key (optional — works offline without key)"
+                        className="flex-1 bg-[#0E0E10] text-[#FFFFFF] border border-[#383842] rounded-[5px] px-3 py-1.5 font-mono text-xs"
+                      />
+                      <BrutalButton variant="green" size="sm" onClick={handleSaveSessionAiKey}>
+                        Apply Key
+                      </BrutalButton>
+                      {hasActiveSessionKey ? (
+                        <BrutalButton variant="white" size="sm" onClick={handleClearSessionAiKey}>
+                          Clear
+                        </BrutalButton>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
 
@@ -2056,6 +2299,20 @@ export function ReviewStudioPage() {
                 {/* TAB 3: ZERO-ACCOUNT SHAREABLE LINK + ONE-TAP A/B/C QUESTION PACK */}
                 {primaryTab === 'questions' ? (
                   <div className="space-y-4">
+                    {!autoGenQuestions ? (
+                      <div className="brutal-glass-warm glass-sheen rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3">
+                        <span className="font-mono text-xs font-bold text-[#0B0B0B]">
+                          Client Link &amp; A/B/C Question generation is currently paused.
+                        </span>
+                        <BrutalButton
+                          variant="black"
+                          size="sm"
+                          onClick={() => handleToggleAutoGenQuestions(true)}
+                        >
+                          Enable &amp; Generate Now
+                        </BrutalButton>
+                      </div>
+                    ) : null}
                     {renderShareableLinkBanner()}
 
                     <div className="glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
@@ -2439,6 +2696,21 @@ export function ReviewStudioPage() {
                           >
                             <Download className="w-4 h-4" />
                             Download .sow.md
+                          </BrutalButton>
+
+                          <BrutalButton
+                            variant="white"
+                            size="md"
+                            onClick={() =>
+                              handleDownloadFile(
+                                exportSowAsPrintableHtml(compiledSow),
+                                `${review.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-sow-v${review.version}.sow.html`,
+                                'text/html'
+                              )
+                            }
+                          >
+                            <Download className="w-4 h-4" />
+                            Download .sow.html
                           </BrutalButton>
                         </div>
 

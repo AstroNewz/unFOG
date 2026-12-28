@@ -340,32 +340,106 @@ export function HowItWorksPage() {
                   </div>
                 </div>
 
-                {/* 1. CLIENT REQUEST + VERIFY -> Button */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="sb-source"
-                    className="font-cinema font-bold text-[13px] uppercase tracking-[0.05em] text-[#0B0B0B] block"
-                  >
-                    1. CLIENT REQUEST
-                  </label>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                {/* 1. CLIENT REQUEST + CANDIDATE QUOTE + INSTANT LIVE VERDICT */}
+                <div className="space-y-2.5">
+                  <div>
+                    <label
+                      htmlFor="sb-source"
+                      className="font-cinema font-bold text-[12.5px] uppercase tracking-[0.05em] text-[#0B0B0B] block mb-1"
+                    >
+                      1. CLIENT REQUEST
+                    </label>
                     <textarea
                       id="sb-source"
                       rows={2}
                       value={sandboxSource}
                       onChange={(e) => setSandboxSource(e.target.value)}
-                      className="flex-1 p-2.5 bg-[#FFFFFF] text-[#0B0B0B] rounded-[5px] border-[1.5px] border-[#0B0B0B] font-mono text-xs leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
+                      className="w-full p-2.5 bg-[#FFFFFF] text-[#0B0B0B] rounded-[5px] border-[1.5px] border-[#0B0B0B] font-mono text-xs leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
                     />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        verdictRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-                      }
-                      className="inline-flex items-center justify-center gap-1.5 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-cinema font-bold text-[15px] uppercase tracking-[0.05em] px-5 py-3 rounded-[6px] border-2 border-[#0B0B0B] shadow-[3px_3px_0_#0B0B0B] cursor-pointer shrink-0 brutal-press-sm"
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                    <div className="sm:col-span-7">
+                      <label
+                        htmlFor="sb-quote-top"
+                        className="font-cinema font-bold text-[12px] uppercase tracking-[0.05em] text-[#0B0B0B] block mb-0.5"
+                      >
+                        2. CANDIDATE QUOTE
+                      </label>
+                      <input
+                        id="sb-quote-top"
+                        type="text"
+                        value={sandboxQuote}
+                        onChange={(e) => setSandboxQuote(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-[#FFFFFF] text-[#0B0B0B] rounded-[5px] border-[1.5px] border-[#0B0B0B] font-mono text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label
+                        htmlFor="sb-claim-top"
+                        className="font-cinema font-bold text-[12px] uppercase tracking-[0.05em] text-[#0B0B0B] block mb-0.5"
+                      >
+                        3. CLAIMED
+                      </label>
+                      <select
+                        id="sb-claim-top"
+                        value={sandboxClaim}
+                        onChange={(e) => setSandboxClaim(e.target.value as 'CONFIRMED' | 'UNCLEAR')}
+                        className="w-full px-2 py-1.5 bg-[#FFFFFF] text-[#0B0B0B] rounded-[5px] border-[1.5px] border-[#0B0B0B] font-mono text-xs font-bold"
+                      >
+                        <option value="CONFIRMED">CONFIRMED</option>
+                        <option value="UNCLEAR">UNCLEAR</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          verdictRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'nearest',
+                          })
+                        }
+                        className="w-full inline-flex items-center justify-center gap-1 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] font-cinema font-bold text-[13.5px] uppercase tracking-[0.05em] px-2.5 py-1.5 rounded-[5px] border-2 border-[#0B0B0B] shadow-[2px_2px_0_#0B0B0B] cursor-pointer brutal-press-sm"
+                      >
+                        <span>AUDIT</span>
+                        <span>&darr;</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Instant Above-the-Fold Verdict Strip */}
+                  <div
+                    className={`rounded-[6px] border-[1.5px] border-[#0B0B0B] px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11.5px] ${
+                      sandboxResult.demoted
+                        ? sandboxResult.finalLabel === 'MISSING'
+                          ? 'bg-[#F7D1D5] text-[#0B0B0B]'
+                          : 'bg-[#FFD400] text-[#0B0B0B]'
+                        : 'bg-[#3CD07A] text-[#0B0B0B]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 font-bold">
+                      <span>VERDICT:</span>
+                      {sandboxClaim !== sandboxResult.finalLabel ? (
+                        <>
+                          <span className="line-through opacity-65">{sandboxClaim}</span>
+                          <span>&rarr;</span>
+                        </>
+                      ) : null}
+                      <LabelBadge label={sandboxResult.finalLabel} />
+                      <span className="font-medium truncate max-w-[260px] sm:max-w-[330px]">
+                        {sandboxResult.span
+                          ? `chars [${sandboxResult.span.start}..${sandboxResult.span.end}]`
+                          : 'NO RECEIPT -> DEMOTED'}
+                      </span>
+                    </div>
+                    <Link
+                      to={`/app?text=${encodeURIComponent(sandboxSource)}`}
+                      className="inline-flex items-center gap-1 font-bold underline hover:opacity-80 text-[#0B0B0B]"
                     >
-                      <span>VERIFY</span>
-                      <span>&rarr;</span>
-                    </button>
+                      <span>Open in Studio</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
                   </div>
                 </div>
               </div>

@@ -5,12 +5,64 @@ import {
   type RawExtractedItem,
 } from './types';
 
+export type UserAiProvider = 'gemini' | 'groq' | 'openai' | 'openrouter';
+
+export interface SessionAiConfig {
+  provider: UserAiProvider;
+  apiKey: string;
+  model?: string;
+}
+
+const SESSION_AI_KEY = 'unfog_session_ai_cfg_v1';
+
+export function loadSessionAiConfig(): SessionAiConfig | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_AI_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SessionAiConfig>;
+    if (!parsed.apiKey || typeof parsed.apiKey !== 'string') return null;
+    const provider: UserAiProvider =
+      parsed.provider === 'groq' ||
+      parsed.provider === 'openai' ||
+      parsed.provider === 'openrouter'
+        ? parsed.provider
+        : 'gemini';
+    return {
+      provider,
+      apiKey: parsed.apiKey.trim(),
+      model: parsed.model?.trim() || undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSessionAiConfig(cfg: SessionAiConfig | null): void {
+  if (typeof window === 'undefined') return;
+  if (!cfg || !cfg.apiKey.trim()) {
+    window.sessionStorage.removeItem(SESSION_AI_KEY);
+  } else {
+    window.sessionStorage.setItem(
+      SESSION_AI_KEY,
+      JSON.stringify({
+        provider: cfg.provider,
+        apiKey: cfg.apiKey.trim(),
+        model: cfg.model?.trim() || undefined,
+      })
+    );
+  }
+  // Reset any cached no-key bypass or tripped circuit whenever credentials change
+  resetCircuitBreaker();
+}
+
 export interface CircuitBreakerSnapshot {
   state: CircuitBreakerState;
   consecutiveFailures: number;
   openedAt: number | null;
   cooldownMs: number;
   lastError: string | null;
+  serverKeylessMode: boolean;
 }
 
 export interface HybridClientOptions {
@@ -23,6 +75,7 @@ export interface HybridClientOptions {
   cooldownMs?: number;
   fetchImpl?: typeof fetch;
   nowFn?: () => number;
+  sessionAi?: SessionAiConfig | null;
 }
 
 let breakerState: CircuitBreakerState = 'CLOSED';
@@ -30,8 +83,10 @@ let consecutiveFailures = 0;
 let openedAt: number | null = null;
 let activeCooldownMs = 45_000;
 let lastError: string | null = null;
+let serverNoKeyUntil: number | null = null;
 
 export function getCircuitBreakerSnapshot(now = Date.now()): CircuitBreakerSnapshot {
+  const keylessActive = serverNoKeyUntil !== null && now < serverNoKeyUntil;
   if (breakerState === 'OPEN' && openedAt !== null && now - openedAt >= activeCooldownMs) {
     return {
       state: 'HALF_OPEN',
@@ -39,6 +94,7 @@ export function getCircuitBreakerSnapshot(now = Date.now()): CircuitBreakerSnaps
       openedAt,
       cooldownMs: activeCooldownMs,
       lastError,
+      serverKeylessMode: keylessActive,
     };
   }
   return {
@@ -47,6 +103,7 @@ export function getCircuitBreakerSnapshot(now = Date.now()): CircuitBreakerSnaps
     openedAt,
     cooldownMs: activeCooldownMs,
     lastError,
+    serverKeylessMode: keylessActive,
   };
 }
 
@@ -56,6 +113,7 @@ export function resetCircuitBreaker(): void {
   openedAt = null;
   activeCooldownMs = 45_000;
   lastError = null;
+  serverNoKeyUntil = null;
 }
 
 function recordSuccess(): void {
@@ -63,6 +121,7 @@ function recordSuccess(): void {
   consecutiveFailures = 0;
   openedAt = null;
   lastError = null;
+  serverNoKeyUntil = null;
 }
 
 function recordFailure(reason: string, threshold: number, cooldownMs: number, now: number): void {
@@ -83,9 +142,9 @@ function sleep(ms: number): Promise<void> {
 /**
  * Production Hybrid LLM Extraction Client with Retry + Circuit-Breaker Fallback.
  * - Retries transient network / 429 / 502 / 504 errors with exponential backoff.
- * - Fast-trips on 503 (`no LLM_API_KEY configured`) so offline/rules-only deployments incur zero retry lag.
- * - Trips into OPEN after `failureThreshold` failures and probes via HALF_OPEN after `cooldownMs`.
- * - Every returned AI item STILL passes through `verifyExtraction()` (`findExactReceiptSpan()`).
+ * - Fast-caches 503 (`no server LLM_API_KEY configured`) cleanly without marking the circuit broken,
+ *   while honoring any user-configured session API key immediately.
+ * - Trips into OPEN after `failureThreshold` upstream errors and probes via HALF_OPEN after `cooldownMs`.
  */
 export async function tryHybridLlmExtraction(
   maskedText: string,
@@ -107,18 +166,31 @@ export async function tryHybridLlmExtraction(
   const maxRetries = opts.maxRetries ?? 1;
   const baseDelayMs = opts.retryDelayMs ?? 260;
   const timeoutMs = opts.timeoutMs ?? 8_500;
+  const sessionCfg = opts.sessionAi !== undefined ? opts.sessionAi : loadSessionAiConfig();
 
   const currentNow = nowFn();
+
+  // If server previously reported no server key (503) and user hasn't supplied a session key, skip redundant fetch
+  if (!sessionCfg && serverNoKeyUntil !== null && currentNow < serverNoKeyUntil) {
+    return null;
+  }
+
   if (breakerState === 'OPEN' && openedAt !== null) {
     if (currentNow - openedAt < activeCooldownMs) {
-      // Circuit is OPEN: immediately fall back to deterministic Rules Engine
       return null;
     }
-    // Cooldown elapsed: allow a single HALF_OPEN probe
     breakerState = 'HALF_OPEN';
   }
 
   const maxAttempts = breakerState === 'HALF_OPEN' ? 1 : maxRetries + 1;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (sessionCfg?.apiKey) {
+    headers['x-unfog-api-key'] = sessionCfg.apiKey;
+    headers['x-unfog-provider'] = sessionCfg.provider;
+    if (sessionCfg.model) {
+      headers['x-unfog-model'] = sessionCfg.model;
+    }
+  }
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
@@ -127,7 +199,7 @@ export async function tryHybridLlmExtraction(
     try {
       const res = await fetchFn('/api/extract', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           text: maskedText,
           pack,
@@ -139,16 +211,12 @@ export async function tryHybridLlmExtraction(
       });
       clearTimeout(timer);
 
-      // 503 means server intentionally has no LLM_API_KEY configured -> open circuit cleanly without retrying
+      // 503 means server intentionally has no LLM_API_KEY configured -> fast offline mode without fault state
       if (res.status === 503) {
-        breakerState = 'OPEN';
-        openedAt = nowFn();
-        activeCooldownMs = cooldownMs;
-        lastError = 'Server running in deterministic rules-only mode (503).';
+        serverNoKeyUntil = nowFn() + 120_000;
         return null;
       }
 
-      // 400 validation error is non-retryable
       if (res.status === 400) {
         recordFailure('Bad payload (400)', threshold, cooldownMs, nowFn());
         return null;

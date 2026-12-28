@@ -7,7 +7,7 @@ import {
   tryHybridLlmExtraction,
 } from './llmClient';
 import { buildHallucinationTestCandidates, reviewBriefDeterministic } from './pipeline';
-import { applyClientReply } from './replyLoop';
+import { applyClientReply, mergeChecklistState } from './replyLoop';
 import { SAMPLE_PRESETS } from './samples';
 import { maskPiiInBrowser } from './scanner';
 import {
@@ -21,6 +21,7 @@ import {
   exportSowAsMarkdown,
   exportSowAsPrintableHtml,
 } from './sowCompiler';
+import { importDraftsFromJson } from './storage';
 import { parseChatThread } from './threadParser';
 import { findExactReceiptSpan } from './verifier';
 
@@ -388,5 +389,120 @@ describe('UnFOG Round 3 Core Invariants — NO RECEIPT, NO FACT (50-Case Adversa
     const email = formatQuestionPack(review.questions, 'email', 'en', review.title, link?.fullUrl);
     expect(email).toContain('Subject:');
     expect(email).toContain('https://unfog.xyz/reply#ufq1.');
+  });
+
+  it('preserves checklist state across Reply Loop upgrades, supports Drafts JSON import, and handles 503 keyless mode cleanly', async () => {
+    // 1. Checklist checked state + custom chk-user-* items survive v1 -> v2 reply collapse
+    const base = reviewBriefDeterministic(SAMPLE_PRESETS[0].text);
+    const firstId = base.brief.checklist[0].id;
+    const customizedChecklist = [
+      ...base.brief.checklist.map((c) => (c.id === firstId ? { ...c, checked: true } : c)),
+      {
+        id: 'chk-user-custom1',
+        label: 'CONFIRMED' as const,
+        category: 'deliverables' as const,
+        text: 'Send Figma design preview link',
+        quote: null,
+        checked: true,
+        blocking: false,
+      },
+    ];
+    const withChecklist = {
+      ...base,
+      brief: { ...base.brief, checklist: customizedChecklist },
+    };
+
+    const { updatedReview } = applyClientReply(withChecklist, SAMPLE_PRESETS[0].sampleReply);
+    expect(updatedReview.brief.checklist.some((c) => c.id === 'chk-user-custom1' && c.checked)).toBe(
+      true
+    );
+    expect(
+      mergeChecklistState(customizedChecklist, updatedReview.brief.checklist).find(
+        (c) => c.id === firstId
+      )?.checked
+    ).toBe(true);
+
+    // 2. Signed ufr1 receipt carries PII-masked context for stateless cross-device reconstruction
+    const link = buildClientAnswerLink(base, { origin: 'https://www.hadamard.xyz' });
+    expect(link).not.toBeNull();
+    const decoded = decodeClientAnswerLink(link!.fullUrl);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      const signed = buildSignedClientReplyReceipt(
+        decoded.payload,
+        decoded.payload.questions.map((q) => ({
+          number: q.number,
+          itemId: q.itemId,
+          slotId: q.slotId,
+          category: q.category,
+          choice: 'A',
+          chosenLabel: q.options[0],
+        })),
+        { origin: 'https://www.hadamard.xyz' }
+      );
+      const verified = verifySignedClientReplyReceipt(signed.token);
+      expect(verified.ok).toBe(true);
+      if (verified.ok) {
+        expect(verified.payload.maskedContext).toBeTruthy();
+      }
+    }
+
+    // 3. Drafts JSON import validates schema and merges cleanly
+    const imported = importDraftsFromJson(JSON.stringify([updatedReview]));
+    expect(imported.importedCount).toBe(1);
+    expect(imported.drafts.some((d) => d.id === updatedReview.id)).toBe(true);
+
+    // 4. 503 keyless mode does not mark circuit breaker as OPEN fault, and sessionAi headers override it
+    resetCircuitBreaker();
+    let calls = 0;
+    const keylessFetch: typeof fetch = async (_url, init) => {
+      calls += 1;
+      const hdrs = (init?.headers ?? {}) as Record<string, string>;
+      if (hdrs['x-unfog-api-key']) {
+        return new Response(
+          JSON.stringify({
+            provider: 'gemini',
+            model: 'gemini-2.0-flash',
+            items: [
+              {
+                label: 'CONFIRMED',
+                category: 'deliverables',
+                slotId: 'pages_scope',
+                title: 'Pages',
+                summary: 'Home page confirmed.',
+                quote: 'Home',
+                blocking: false,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ error: 'no key' }), { status: 503 });
+    };
+
+    const noKeyRes = await tryHybridLlmExtraction('Home', 'website', false, {
+      fetchImpl: keylessFetch,
+      sessionAi: null,
+    });
+    expect(noKeyRes).toBeNull();
+    expect(getCircuitBreakerSnapshot().state).toBe('CLOSED');
+    expect(getCircuitBreakerSnapshot().serverKeylessMode).toBe(true);
+
+    // Cached keyless mode skips redundant network fetch when no session key is provided
+    await tryHybridLlmExtraction('Home', 'website', false, {
+      fetchImpl: keylessFetch,
+      sessionAi: null,
+    });
+    expect(calls).toBe(1);
+
+    // Providing a session key bypasses keyless cache and succeeds
+    const withKeyRes = await tryHybridLlmExtraction('Home', 'website', false, {
+      fetchImpl: keylessFetch,
+      sessionAi: { provider: 'gemini', apiKey: 'test-session-key' },
+    });
+    expect(withKeyRes).not.toBeNull();
+    expect(withKeyRes?.items.length).toBe(1);
+    resetCircuitBreaker();
   });
 });

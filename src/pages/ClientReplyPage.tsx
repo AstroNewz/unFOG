@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -25,14 +25,19 @@ import { BrutalButton } from '@/components/ui/BrutalButton';
 const OPTION_KEYS = ['A', 'B', 'C'] as const;
 
 export function ClientReplyPage() {
+  const location = useLocation();
   const [hashStr, setHashStr] = useState(() =>
-    typeof window !== 'undefined' ? window.location.hash : ''
+    typeof window !== 'undefined' ? location.hash || window.location.hash : ''
   );
   const [tone, setTone] = useState<'en' | 'hinglish'>('en');
   const [selections, setSelections] = useState<Record<number, 'A' | 'B' | 'C'>>({});
   const [exactValues, setExactValues] = useState<Record<number, string>>({});
   const [clientNote, setClientNote] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHashStr(location.hash || (typeof window !== 'undefined' ? window.location.hash : ''));
+  }, [location.hash]);
 
   useEffect(() => {
     const onHash = () => setHashStr(window.location.hash);
@@ -197,17 +202,35 @@ export function ClientReplyPage() {
               </div>
             ) : null}
 
-            {/* Progress Strip */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between font-mono text-xs font-bold">
+            {/* Progress Strip + 1-Tap Demo Quick-Fill */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold">
                 <span>
                   {answeredCount} of {totalCount} confirmed
                 </span>
-                <span className={allBlockingAnswered ? 'text-[#15803D]' : 'text-[#B91C1C]'}>
-                  {allBlockingAnswered
-                    ? 'ALL BLOCKING ITEMS ANSWERED ✓'
-                    : 'TAP A / B / C BELOW TO UNLOCK KICKOFF'}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {answeredCount < totalCount ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next: Record<number, 'A' | 'B' | 'C'> = {};
+                        for (const q of payload.questions) {
+                          next[q.number] = selections[q.number] ?? 'A';
+                        }
+                        setSelections(next);
+                      }}
+                      className="inline-flex items-center gap-1 bg-[#FFD400] hover:bg-[#FFE033] text-[#0B0B0B] px-2.5 py-0.5 rounded-[4px] border border-[#0B0B0B] cursor-pointer text-[11px]"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      Quick-Fill All (Option A)
+                    </button>
+                  ) : null}
+                  <span className={allBlockingAnswered ? 'text-[#15803D]' : 'text-[#B91C1C]'}>
+                    {allBlockingAnswered
+                      ? 'ALL BLOCKING ITEMS ANSWERED ✓'
+                      : 'TAP A / B / C BELOW TO UNLOCK KICKOFF'}
+                  </span>
+                </div>
               </div>
               <div className="h-3 bg-[#161619] rounded-full border border-[#0B0B0B] overflow-hidden p-[2px]">
                 <div
@@ -444,13 +467,13 @@ export function ClientReplyPage() {
                       : 'Copy 1-Click Collapse Link'}
                   </BrutalButton>
 
-                  <a
-                    href={generatedReceipt.studioCollapsePath}
+                  <Link
+                    to={generatedReceipt.studioCollapsePath}
                     className="inline-flex items-center gap-2 bg-[#161619] hover:bg-[#27272A] text-[#FFD400] font-mono text-xs font-bold uppercase px-4 py-2.5 border-2 border-[#0B0B0B] shadow-[4px_4px_0_#000000] brutal-press-sm"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     1-Click Collapse in Studio &rarr;
-                  </a>
+                  </Link>
                 </div>
               </>
             )}

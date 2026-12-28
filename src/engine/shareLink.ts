@@ -53,6 +53,7 @@ export interface SignedClientReplyPayload {
   fromVersion: number;
   title: string;
   pack: ProjectPack;
+  maskedContext?: string;
   answeredAt: string;
   clientNote?: string;
   answers: ClientQuestionAnswer[];
@@ -101,6 +102,7 @@ const CompactReplyWireSchema = z.object({
   fv: z.number().int().min(1).max(99),
   t: z.string().min(1).max(140),
   p: ProjectPackSchema,
+  c: z.string().max(260).optional(),
   ts: z.string().max(40),
   n: z.string().max(240),
   a: z.array(CompactAnswerTupleSchema).min(1).max(20),
@@ -344,6 +346,7 @@ export function buildSignedClientReplyReceipt(
     fv: questionPayload.briefVersion,
     t: questionPayload.title,
     p: questionPayload.pack,
+    c: questionPayload.maskedContext || '',
     ts: new Date().toISOString().slice(0, 19),
     n: safeNote,
     a: sanitizedAnswers.map((a) => [
@@ -437,6 +440,7 @@ export function verifySignedClientReplyReceipt(
       fromVersion: d.fv,
       title: d.t,
       pack: d.p,
+      maskedContext: d.c || undefined,
       answeredAt: d.ts,
       clientNote: d.n || undefined,
       answers: d.a.map((tuple) => ({
