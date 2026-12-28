@@ -145,22 +145,23 @@ export function ClientReplyPage() {
     .every((q) => Boolean(selections[q.number] || (exactValues[q.number] ?? '').trim()));
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
       <div
-        className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
+        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 top-[94px] pointer-events-none z-0"
+        className="fixed inset-0 top-24 pointer-events-none z-0"
         style={{
           background:
             'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.45) 60%, rgba(14,14,16,0.82) 100%)',
         }}
         aria-hidden="true"
       />
+      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
 
-      <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="relative z-10 max-w-3xl mx-auto gutter-8 py-6 sm:py-8 space-y-6">
         {/* TOP HEADER CARD */}
         <div className="bg-[#F3EDE2] text-[#0B0B0B] border-[2.5px] border-[#ECE7DC] rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
           <div className="bg-[#161619] text-[#ECECEF] px-4 py-2.5 border-b-2 border-[#0B0B0B] flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
@@ -248,8 +249,10 @@ export function ClientReplyPage() {
             return (
               <div
                 key={`${q.number}-${q.itemId}`}
-                className={`bg-[#161619] text-[#F5F7F0] border-[2.5px] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] p-4 sm:p-5 space-y-3.5 transition-colors ${
-                  isAnswered ? 'border-[#3CD07A]' : 'border-[#ECE7DC]'
+                className={`glass-3 glass-sheen text-[#F5F7F0] border-[2px] rounded-[12px] p-4 sm:p-6 space-y-4 transition-all ${
+                  isAnswered
+                    ? 'border-[#3CD07A] glow-go'
+                    : 'border-[#ECE7DC]/45 shadow-[6px_6px_0_#0B0B0B]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">

@@ -42,26 +42,26 @@ const ROADMAP = [
 
 export function AboutPage() {
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
-      {/* FIXED SUPPLIED BACKGROUND IMAGE (Moon + Alpine Mountains + Yellow Diagonal Beam) */}
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
       <div
-        className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
+        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 top-[94px] pointer-events-none z-0"
+        className="fixed inset-0 top-24 pointer-events-none z-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(14,14,16,0.16) 0%, rgba(14,14,16,0.22) 65%, rgba(14,14,16,0.72) 100%)',
+            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.78) 100%)',
         }}
         aria-hidden="true"
       />
+      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
 
-      {/* MAIN POSTER CONTAINER */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 pb-12 space-y-10">
-        {/* ABOVE-THE-FOLD 100VH STAGE — Exact 1:1 Reference Match */}
-        <div className="relative lg:min-h-[calc(100vh-94px)] px-2 sm:px-5 pt-3.5 pb-4 flex flex-col justify-between gap-3.5">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+      <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pb-12 space-y-10">
+        {/* ABOVE-THE-FOLD 100VH STAGE */}
+        <div className="relative lg:min-h-[calc(100vh-96px)] px-2 sm:px-4 pt-4 pb-4 flex flex-col justify-between gap-4">
           {/* Top-Left White Corner Bracket */}
           <div
             className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#ECECEC]"
@@ -86,13 +86,12 @@ export function AboutPage() {
           {/* HEADER BLOCK + WIDE "11 | TEAM AND PARTICIPANT details" BANNER */}
           <div className="space-y-2.5">
             {/* Eyebrow */}
-            <div className="pl-1 leading-[1.35]">
-              <div className="font-mono text-[12px] sm:text-[13px] font-semibold uppercase tracking-wider text-[#FFD400]">
-                FIG. 07 // ABOUT
-              </div>
-              <div className="font-sans text-[13px] text-[#ECECF0]">
+            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+              <span className="eyebrow font-bold">FIG. 07 // ABOUT</span>
+              <span className="ink-3">·</span>
+              <span className="font-mono type-caption normal-case ink-2">
                 Team &amp; Participant Details
-              </div>
+              </span>
             </div>
 
             {/* 11 Tile + Wide Cream Banner */}
@@ -118,9 +117,9 @@ export function AboutPage() {
 
           {/* TWO-COLUMN TEAM & FOUNDERS GRID */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch flex-1">
-            {/* LEFT: braket@unfog:~ whoami */}
-            <div className="lg:col-span-5 bg-[#161619] text-[#FFFFFF] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex flex-col">
-              <div className="bg-[#121215] px-4 py-2.5 border-b border-[#323238] flex items-center gap-1.5">
+            {/* LEFT: braket@unfog:~ whoami — Layered Glass Tier 3 */}
+            <div className="lg:col-span-5 glass-3 glass-sheen text-[#FFFFFF] border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex flex-col">
+              <div className="bg-[#121215]/85 px-4 h-10 border-b border-white/12 flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-[#EC6B88]" />
                 <span className="w-3 h-3 rounded-full bg-[#F5C400]" />
                 <span className="w-3 h-3 rounded-full bg-[#38D97A]" />
@@ -352,9 +351,9 @@ export function AboutPage() {
             </div>
           </div>
 
-          {/* Roadmap Terminal */}
-          <div className="bg-[#161619] text-[#FFFFFF] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[7px_7px_0_#0B0B0B] overflow-hidden">
-            <div className="bg-[#121215] px-4 py-2.5 border-b border-[#323238] flex items-center gap-1.5">
+          {/* Roadmap Terminal — Layered Glass Tier 3 */}
+          <div className="glass-3 glass-sheen text-[#FFFFFF] border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
+            <div className="bg-[#121215]/85 px-4 h-10 border-b border-white/12 flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#38D97A]" />

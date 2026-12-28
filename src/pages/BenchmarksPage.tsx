@@ -159,24 +159,25 @@ export function BenchmarksPage() {
   ];
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
       <div
-        className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
+        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 top-[94px] pointer-events-none z-0"
+        className="fixed inset-0 top-24 pointer-events-none z-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(14,14,16,0.16) 0%, rgba(14,14,16,0.22) 65%, rgba(14,14,16,0.68) 100%)',
+            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.74) 100%)',
         }}
         aria-hidden="true"
       />
+      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
 
-      {/* MAIN POSTER CONTAINER */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 pt-4 pb-10">
-        <div className="relative px-2 sm:px-5 pt-2 space-y-5">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+      <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pt-4 pb-12">
+        <div className="relative px-2 sm:px-4 pt-2 space-y-6">
           <div
             className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#FFD400]"
             aria-hidden="true"
@@ -186,15 +187,14 @@ export function BenchmarksPage() {
             aria-hidden="true"
           />
 
-          {/* HEADER BLOCK */}
-          <div className="space-y-2.5">
-            <div className="font-mono text-[12px] sm:text-[13px] leading-[1.35] pl-1">
-              <div className="text-[#FFD400] font-semibold uppercase tracking-wider">
-                FIG. 04 // 50-TEST ADVERSARIAL BENCH
-              </div>
-              <div className="text-[#D8D8E0]">
+          {/* HEADER BLOCK — Visual Hierarchy & Type Scale */}
+          <div className="space-y-3">
+            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+              <span className="eyebrow font-bold">FIG. 04 // 50-TEST ADVERSARIAL BENCH</span>
+              <span className="ink-3">·</span>
+              <span className="font-mono type-caption normal-case ink-2">
                 Deterministic Reliability, Contradiction, Hindi &amp; Prompt-Injection Evaluation
-              </div>
+              </span>
             </div>
 
             <h1 className="flex flex-wrap items-center gap-3.5 sm:gap-4 pt-0.5 select-none">
@@ -240,7 +240,7 @@ export function BenchmarksPage() {
                 type="button"
                 onClick={handleRerun}
                 disabled={isRerunning}
-                className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] disabled:opacity-60 text-[#0B0B0B] font-cinema font-bold text-[16px] uppercase tracking-[0.04em] px-6 py-3 rounded-[5px] border-2 border-[#0B0B0B] shadow-[6px_6px_0_#0B0B0B] cursor-pointer shrink-0 brutal-press-sm"
+                className="inline-flex items-center justify-center gap-2.5 bg-[#FFD400] hover:bg-[#FFE033] disabled:opacity-60 text-[#0B0B0B] font-cinema font-bold text-[16px] uppercase tracking-[0.04em] px-6 h-12 rounded-[6px] border-2 border-[#0B0B0B] shadow-[6px_6px_0_#0B0B0B] glow-accent cursor-pointer shrink-0 brutal-press-sm"
               >
                 <Play className="w-4 h-4 fill-[#0B0B0B] stroke-[#0B0B0B]" />
                 <span>{isRerunning ? 'RUNNING 50 TESTS...' : 'RE-RUN 50 TESTS LIVE'}</span>

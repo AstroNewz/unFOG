@@ -280,3 +280,229 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #FFFFFF;
 }
+
+
+/* =====================================================================
+   UnFOG DESIGN SYSTEM v2
+   1. 8-point grid   2. Type scale   3. Visual hierarchy
+   4. Full-bleed hero   5. Layered glass   6. Ambient light
+   ===================================================================== */
+
+:root {
+  /* 1. 8-POINT GRID — every spacing token is a multiple of 8px (4px half-step only for tight UI) */
+  --sp-0: 0;
+  --sp-half: 4px;
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
+  --sp-5: 40px;
+  --sp-6: 48px;
+  --sp-8: 64px;
+  --sp-10: 80px;
+  --sp-12: 96px;
+  --sp-16: 128px;
+
+  /* 2. TYPE SCALE — Major Third (1.25), anchored at 16px; line-heights snap to the 8pt grid */
+  --fs-caption: 0.75rem;   /* 12 / lh 16 */
+  --fs-small: 0.875rem;    /* 14 / lh 24 */
+  --fs-body: 1rem;         /* 16 / lh 24 */
+  --fs-lead: 1.25rem;      /* 20 / lh 32 */
+  --fs-h3: 1.5625rem;      /* 25 / lh 32 */
+  --fs-h2: 1.953rem;       /* 31 / lh 40 */
+  --fs-h1: 2.441rem;       /* 39 / lh 48 */
+  --fs-display: 3.815rem;  /* 61 / lh 64 */
+  --fs-hero: 4.768rem;     /* 76 / lh 80 */
+
+  /* 3. VISUAL HIERARCHY — one tonal ladder: primary > secondary > tertiary > accent */
+  --ink-primary: #ffffff;
+  --ink-secondary: #d4d4dc;
+  --ink-tertiary: #a1a1aa;
+  --ink-accent: #ffd400;
+
+  /* 5. LAYERED GLASS — three elevation tiers */
+  --glass-1-bg: rgba(22, 22, 25, 0.38);
+  --glass-2-bg: rgba(22, 22, 25, 0.56);
+  --glass-3-bg: rgba(14, 14, 16, 0.78);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-edge-top: rgba(255, 255, 255, 0.32);
+
+  /* 6. AMBIENT LIGHT */
+  --ambient-yellow: rgba(255, 212, 0, 0.22);
+  --ambient-pink: rgba(240, 79, 141, 0.16);
+  --ambient-green: rgba(32, 232, 121, 0.12);
+}
+
+/* ---------- 1. 8-POINT GRID UTILITIES ---------- */
+.grid-8 { display: grid; gap: var(--sp-3); }
+.grid-8-sm { display: grid; gap: var(--sp-2); }
+.grid-8-lg { display: grid; gap: var(--sp-4); }
+.stack-1 > * + * { margin-top: var(--sp-1); }
+.stack-2 > * + * { margin-top: var(--sp-2); }
+.stack-3 > * + * { margin-top: var(--sp-3); }
+.stack-4 > * + * { margin-top: var(--sp-4); }
+.section-8 { padding-block: var(--sp-8); }
+.section-8-sm { padding-block: var(--sp-6); }
+.gutter-8 { padding-inline: var(--sp-2); }
+@media (min-width: 640px) {
+  .gutter-8 { padding-inline: var(--sp-4); }
+}
+/* Subtle 8pt architectural micro-grid overlay */
+.grid-8-canvas {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ---------- 2. TYPE SCALE UTILITIES ---------- */
+.type-hero { font-size: var(--fs-hero); line-height: 80px; letter-spacing: -0.03em; }
+.type-display { font-size: var(--fs-display); line-height: 64px; letter-spacing: -0.025em; }
+.type-h1 { font-size: var(--fs-h1); line-height: 48px; letter-spacing: -0.02em; }
+.type-h2 { font-size: var(--fs-h2); line-height: 40px; letter-spacing: -0.015em; }
+.type-h3 { font-size: var(--fs-h3); line-height: 32px; letter-spacing: -0.01em; }
+.type-lead { font-size: var(--fs-lead); line-height: 32px; }
+.type-body { font-size: var(--fs-body); line-height: 24px; }
+.type-small { font-size: var(--fs-small); line-height: 24px; }
+.type-caption { font-size: var(--fs-caption); line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+@media (max-width: 639px) {
+  .type-hero { font-size: var(--fs-h1); line-height: 48px; }
+  .type-display { font-size: var(--fs-h2); line-height: 40px; }
+}
+
+/* ---------- 3. VISUAL HIERARCHY UTILITIES ---------- */
+.ink-1 { color: var(--ink-primary); }
+.ink-2 { color: var(--ink-secondary); }
+.ink-3 { color: var(--ink-tertiary); }
+.ink-accent { color: var(--ink-accent); }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-accent);
+}
+
+/* ---------- 4. FULL-BLEED HERO ---------- */
+.full-bleed {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  overflow: hidden;
+}
+.hero-bleed-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transform: scale(1.04);
+  animation: hero-drift 28s ease-in-out infinite alternate;
+}
+@keyframes hero-drift {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.1) translate3d(-1.2%, -1%, 0); }
+}
+.hero-bleed-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(14, 14, 16, 0.55) 0%, rgba(14, 14, 16, 0) 22%, rgba(14, 14, 16, 0) 62%, rgba(14, 14, 16, 0.88) 100%),
+    linear-gradient(92deg, rgba(14, 14, 16, 0.5) 0%, rgba(14, 14, 16, 0.1) 45%, rgba(14, 14, 16, 0) 70%);
+  pointer-events: none;
+}
+
+/* ---------- 5. LAYERED GLASS (3 elevations: edge highlight + blur + inner shadow) ---------- */
+.glass-1, .glass-2, .glass-3 {
+  position: relative;
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+.glass-1 {
+  --glass-blur: 8px;
+  background: var(--glass-1-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.glass-2 {
+  --glass-blur: 16px;
+  background: var(--glass-2-bg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+.glass-3 {
+  --glass-blur: 24px;
+  background: var(--glass-3-bg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+/* Specular sheen sits as a pseudo-layer above the blur so glass reads as a pane, not a flat box */
+.glass-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 38%);
+  pointer-events: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-1 { background: rgba(22, 22, 25, 0.82); }
+  .glass-2 { background: rgba(22, 22, 25, 0.9); }
+  .glass-3 { background: rgba(14, 14, 16, 0.96); }
+}
+
+/* ---------- 6. AMBIENT LIGHT ---------- */
+.ambient-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(96px);
+  will-change: transform, opacity;
+}
+.ambient-orb--yellow {
+  width: 560px;
+  height: 560px;
+  top: -160px;
+  right: 6%;
+  background: radial-gradient(circle, var(--ambient-yellow) 0%, transparent 70%);
+  animation: ambient-float-a 16s ease-in-out infinite alternate;
+}
+.ambient-orb--pink {
+  width: 480px;
+  height: 480px;
+  bottom: -160px;
+  left: -80px;
+  background: radial-gradient(circle, var(--ambient-pink) 0%, transparent 70%);
+  animation: ambient-float-b 20s ease-in-out infinite alternate;
+}
+.ambient-orb--green {
+  width: 400px;
+  height: 400px;
+  bottom: 8%;
+  right: -120px;
+  background: radial-gradient(circle, var(--ambient-green) 0%, transparent 70%);
+  animation: ambient-float-a 24s ease-in-out infinite alternate-reverse;
+}
+@keyframes ambient-float-a {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  to { transform: translate3d(-48px, 32px, 0) scale(1.12); opacity: 1; }
+}
+@keyframes ambient-float-b {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.8; }
+  to { transform: translate3d(56px, -40px, 0) scale(1.1); opacity: 1; }
+}
+/* Light spill: cards that carry state glow softly onto the surface around them */
+.glow-go { box-shadow: 0 0 0 1px rgba(60, 208, 122, 0.4), 0 0 40px rgba(60, 208, 122, 0.22); }
+.glow-hold { box-shadow: 0 0 0 1px rgba(236, 91, 130, 0.4), 0 0 40px rgba(236, 91, 130, 0.22); }
+.glow-accent { box-shadow: 0 0 0 1px rgba(255, 212, 0, 0.4), 0 0 40px rgba(255, 212, 0, 0.2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bleed-bg, .ambient-orb { animation: none !important; }
+}

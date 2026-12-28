@@ -173,26 +173,27 @@ export function HowItWorksPage() {
   ];
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
-      {/* FIXED SUPPLIED BACKGROUND IMAGE (Moon + Alpine Mountains + Yellow Diagonal Beam) */}
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
+      {/* FIXED SUPPLIED BACKGROUND IMAGE + 8PT MICRO-GRID */}
       <div
-        className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
+        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 top-[94px] pointer-events-none z-0"
+        className="fixed inset-0 top-24 pointer-events-none z-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(14,14,16,0.16) 0%, rgba(14,14,16,0.22) 65%, rgba(14,14,16,0.72) 100%)',
+            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.78) 100%)',
         }}
         aria-hidden="true"
       />
+      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
 
-      {/* MAIN POSTER CONTAINER */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 pb-12 space-y-10">
-        {/* ABOVE-THE-FOLD 100VH STAGE — Exact 1:1 Reference Match */}
-        <div className="relative lg:min-h-[calc(100vh-94px)] px-2 sm:px-5 pt-4 pb-4 flex flex-col justify-between gap-4">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+      <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pb-12 space-y-10">
+        {/* ABOVE-THE-FOLD 100VH STAGE */}
+        <div className="relative lg:min-h-[calc(100vh-96px)] px-2 sm:px-4 pt-4 pb-4 flex flex-col justify-between gap-4">
           {/* Top-Left Yellow Corner Bracket */}
           <div
             className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#FFD400]"
@@ -204,13 +205,14 @@ export function HowItWorksPage() {
             aria-hidden="true"
           />
 
-          {/* HEADER BLOCK */}
-          <div className="space-y-2.5">
-            <div className="font-mono text-[12px] sm:text-[13px] leading-[1.35] pl-1">
-              <div className="text-[#FFD400] font-semibold uppercase tracking-wider">
-                FIG. 03 // HOW IT WORKS
-              </div>
-              <div className="text-[#D8D8E0]">Pipeline &amp; Receipt Verifier Sandbox</div>
+          {/* HEADER BLOCK — Visual Hierarchy & Type Scale */}
+          <div className="space-y-3">
+            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+              <span className="eyebrow font-bold">FIG. 03 // HOW IT WORKS</span>
+              <span className="ink-3">·</span>
+              <span className="font-mono type-caption normal-case ink-2">
+                Pipeline &amp; Receipt Verifier Sandbox
+              </span>
             </div>
 
             <h1 className="flex flex-wrap items-center gap-3.5 sm:gap-4 pt-0.5 select-none">
@@ -274,9 +276,9 @@ export function HowItWorksPage() {
 
           {/* BOTTOM TWO-COLUMN ROW: braket@unfog:~ insight.md + ~/receipt_verifier_sandbox.ts */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* LEFT: braket@unfog:~ insight.md */}
-            <div className="lg:col-span-5 bg-[#161619] text-[#FFFFFF] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex flex-col">
-              <div className="bg-[#121215] px-4 py-2.5 border-b border-[#323238] flex items-center gap-1.5">
+            {/* LEFT: braket@unfog:~ insight.md — Layered Glass Tier 3 */}
+            <div className="lg:col-span-5 glass-3 glass-sheen text-[#FFFFFF] border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden flex flex-col">
+              <div className="bg-[#121215]/85 px-4 h-10 border-b border-white/12 flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#EC6B88]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#F5C400]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#38D97A]" />
@@ -389,8 +391,12 @@ export function HowItWorksPage() {
 
         {/* BELOW-THE-FOLD: LIVE SANDBOX VERDICT INSPECTOR + EN/HINGLISH LEXICON + FAQ */}
         <div ref={verdictRef} className="px-2 sm:px-5 space-y-10">
-          {/* Live Sandbox Quote Claim & Verdict Card */}
-          <div className="bg-[#161619] text-[#FFFFFF] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] p-5 space-y-4">
+          {/* Live Sandbox Quote Claim & Verdict Card — Layered Glass + Reactive Glow */}
+          <div
+            className={`glass-3 glass-sheen text-[#FFFFFF] border-[2px] border-[#ECE7DC]/45 rounded-[12px] p-6 space-y-4 ${
+              sandboxResult.demoted ? 'glow-hold' : 'glow-go'
+            }`}
+          >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
                 <label
@@ -594,8 +600,8 @@ export function HowItWorksPage() {
             </div>
           </div>
 
-          {/* Bottom CTA */}
-          <div className="flex flex-wrap justify-between items-center gap-4 rounded-[10px] border-2 border-[#ECE7DC] shadow-[6px_6px_0_#0B0B0B] bg-[#161619] text-[#FFFFFF] p-6">
+          {/* Bottom CTA — Layered Glass */}
+          <div className="flex flex-wrap justify-between items-center gap-4 rounded-[12px] border-2 border-[#ECE7DC]/45 glass-3 glass-sheen text-[#FFFFFF] p-6 glow-accent">
             <div>
               <h3 className="font-cinema font-extrabold uppercase text-3xl">
                 Want to see this verified across 50 adversarial &amp; real requests?

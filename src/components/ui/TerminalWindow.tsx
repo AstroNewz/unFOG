@@ -4,6 +4,7 @@ export type WindowTone =
   | 'white'
   | 'cream'
   | 'terminal'
+  | 'glass'
   | 'yellow'
   | 'pink'
   | 'blue'
@@ -21,11 +22,11 @@ interface TerminalWindowProps {
   shadow?: 'sm' | 'md' | 'lg';
 }
 
-// All tones strictly mapped onto the 4-color editorial palette (#E0E5DA, #807245, #AF8D84, #F6C8CC)
 const TONE_BG: Record<WindowTone, string> = {
   white: 'bg-[#F5F7F2] text-[#1C1B16]',
-  cream: 'bg-[#E0E5DA] text-[#1C1B16]',
-  terminal: 'bg-[#1C1B16] text-[#E0E5DA]',
+  cream: 'bg-[#F3EDE2]/95 backdrop-blur-md text-[#1C1B16]',
+  terminal: 'glass-3 glass-sheen text-[#ECECEF]',
+  glass: 'glass-2 glass-sheen text-[#FFFFFF]',
   yellow: 'bg-[#E0E5DA] text-[#1C1B16]',
   pink: 'bg-[#F6C8CC] text-[#1C1B16]',
   blue: 'bg-[#E0E5DA] text-[#1C1B16]',
@@ -46,22 +47,22 @@ export function TerminalWindow({
   rightSlot,
   children,
   className = '',
-  bodyClassName = 'p-5',
+  bodyClassName = 'p-6',
   shadow = 'md',
 }: TerminalWindowProps) {
   return (
     <div
-      className={`brutal-border ${SHADOW_CLASS[shadow]} overflow-hidden flex flex-col ${TONE_BG[tone]} ${className}`}
+      className={`brutal-border rounded-[8px] ${SHADOW_CLASS[shadow]} overflow-hidden flex flex-col ${TONE_BG[tone]} ${className}`}
     >
-      {/* Terminal Chrome Bar */}
-      <div className="bg-[#1C1B16] text-[#E0E5DA] px-3.5 py-2 border-b-[2.5px] border-[#1C1B16] flex items-center justify-between gap-2 shrink-0">
+      {/* Terminal Chrome Bar — snapped to 40px (5 * 8pt) */}
+      <div className="bg-[#121215]/90 backdrop-blur-md text-[#E0E5DA] px-4 h-10 border-b border-white/15 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#F6C8CC] border border-[#1C1B16]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#AF8D84] border border-[#1C1B16]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#E0E5DA] border border-[#1C1B16]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E45865]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#F2C94C]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#38D97A]" />
           </div>
-          <span className="font-mono text-[11px] sm:text-xs font-medium tracking-tight text-[#E0E5DA]/90 truncate">
+          <span className="font-mono type-caption text-[#ECECEF]/90 truncate normal-case tracking-tight">
             {title}
           </span>
         </div>
@@ -69,7 +70,7 @@ export function TerminalWindow({
       </div>
 
       {/* Window Content */}
-      <div className={`flex-1 ${bodyClassName}`}>{children}</div>
+      <div className={`relative z-10 flex-1 ${bodyClassName}`}>{children}</div>
     </div>
   );
 }

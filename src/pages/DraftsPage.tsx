@@ -79,25 +79,25 @@ export function DraftsPage() {
   ];
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
-      {/* FIXED SUPPLIED BACKGROUND IMAGE (Moon + Alpine Mountains + Yellow Diagonal Beam) */}
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
       <div
-        className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
+        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 top-[94px] pointer-events-none z-0"
+        className="fixed inset-0 top-24 pointer-events-none z-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(14,14,16,0.16) 0%, rgba(14,14,16,0.22) 65%, rgba(14,14,16,0.68) 100%)',
+            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.74) 100%)',
         }}
         aria-hidden="true"
       />
+      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
 
-      {/* MAIN POSTER CONTAINER */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 pt-4 pb-8">
-        <div className="relative lg:min-h-[calc(100vh-138px)] px-2 sm:px-5 pt-2 flex flex-col justify-between gap-4">
+      {/* MAIN POSTER CONTAINER — 8-Point Grid */}
+      <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pt-4 pb-8">
+        <div className="relative lg:min-h-[calc(100vh-144px)] px-2 sm:px-4 pt-2 flex flex-col justify-between gap-4">
           {/* Top-Left White Corner Bracket */}
           <div
             className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#ECECEC]"
@@ -112,12 +112,12 @@ export function DraftsPage() {
           {/* HEADER BLOCK — Exact 1:1 Reference Layout */}
           <div className="space-y-2.5">
             {/* Eyebrow */}
-            <div className="pl-1 leading-[1.35]">
-              <div className="font-mono text-[12px] sm:text-[13px] font-semibold uppercase tracking-wider">
-                <span className="text-[#FFD400]">FIG. 05 //</span>{' '}
-                <span className="text-[#FFFFFF]">LOCAL DRAFTS</span>
-              </div>
-              <div className="font-sans text-[13px] text-[#D8D8E0]">Your Private Brief Vault</div>
+            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+              <span className="eyebrow font-bold">FIG. 05 // LOCAL DRAFTS</span>
+              <span className="ink-3">·</span>
+              <span className="font-mono type-caption normal-case ink-2">
+                Your Private Brief Vault
+              </span>
             </div>
 
             {/* DB Pink Tile + LOCAL DRAFTS + Yellow "vault" Block */}

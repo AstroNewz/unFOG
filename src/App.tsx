@@ -87,7 +87,7 @@ function RouteEffects() {
 
 function NotFoundPage() {
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-hidden flex flex-col justify-between">
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-hidden flex flex-col justify-between">
       {/* SUPPLIED BACKGROUND IMAGE (Moon + Alpine Mountains + Yellow Diagonal Beam) */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"

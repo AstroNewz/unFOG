@@ -62,6 +62,7 @@ import {
 } from '@/engine/types';
 import { computeGoHoldGate, findExactReceiptSpan } from '@/engine/verifier';
 import { HighlightedRequest } from '@/components/studio/HighlightedRequest';
+import { AmbientLight } from '@/components/ui/AmbientLight';
 import { LabelBadge, SourceBadge } from '@/components/ui/Badges';
 import { BrutalButton } from '@/components/ui/BrutalButton';
 import { StudioReviewSkeleton } from '@/components/ui/BrutalSkeleton';
@@ -696,7 +697,7 @@ export function ReviewStudioPage() {
 
   const renderCompiledBriefContent = () => (
     <div className="space-y-5">
-      <div className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+      <div className="glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
         <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#E45865]" />
@@ -915,7 +916,7 @@ export function ReviewStudioPage() {
       </div>
 
       {/* Interactive Deliverables Checklist */}
-      <div className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+      <div className="glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
         <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] flex items-center justify-between gap-2">
           <span className="font-mono text-xs text-[#ECECEF]">~/deliverables_checklist.md</span>
           <button
@@ -991,20 +992,24 @@ export function ReviewStudioPage() {
   );
 
   return (
-    <section className="relative flex-1 min-h-[calc(100vh-94px)] bg-[#0E0E10] overflow-x-hidden">
+    <section className="relative flex-1 min-h-[calc(100vh-96px)] bg-[#0E0E10] overflow-x-hidden">
       <div
-        className="fixed inset-0 top-[94px] bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
+        className="fixed inset-0 top-24 bg-cover bg-center bg-no-repeat pointer-events-none select-none z-0"
         style={{ backgroundImage: 'url(/hero-backdrop.jpg)' }}
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 top-[94px] pointer-events-none z-0"
+        className="fixed inset-0 top-24 pointer-events-none z-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(14,14,16,0.16) 0%, rgba(14,14,16,0.22) 65%, rgba(14,14,16,0.72) 100%)',
+            'linear-gradient(180deg, rgba(14,14,16,0.22) 0%, rgba(14,14,16,0.34) 65%, rgba(14,14,16,0.78) 100%)',
         }}
         aria-hidden="true"
       />
+      <div className="fixed inset-0 top-24 grid-8-canvas pointer-events-none z-0" aria-hidden="true" />
+      <div className="fixed inset-0 top-24 pointer-events-none z-0">
+        <AmbientLight intensity="workbench" gateTint={review.gate.status} />
+      </div>
 
       {/* Live Toast */}
       {toast ? (
@@ -1018,26 +1023,27 @@ export function ReviewStudioPage() {
         </div>
       ) : null}
 
-      {/* MAIN STUDIO POSTER CONTAINER */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-7 pb-10 space-y-6">
+      {/* MAIN STUDIO POSTER CONTAINER — 8-Point Grid */}
+      <div className="relative z-10 max-w-[1440px] mx-auto gutter-8 pb-12 space-y-6">
         {/* ABOVE-THE-FOLD WORKBENCH STAGE */}
-        <div className="relative lg:min-h-[calc(100vh-94px)] px-2 sm:px-5 pt-3.5 pb-3.5 flex flex-col justify-between gap-3">
+        <div className="relative lg:min-h-[calc(100vh-96px)] px-2 sm:px-4 pt-4 pb-4 flex flex-col justify-between gap-4">
           <div
-            className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#ECECEC]"
+            className="pointer-events-none hidden sm:block absolute top-1 left-0 w-6 h-6 border-t-2 border-l-2 border-[#ECECEC]/85"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none hidden sm:block absolute top-1 right-0 w-6 h-6 border-t-2 border-r-2 border-[#0B0B0B]"
+            className="pointer-events-none hidden sm:block absolute top-1 right-0 w-6 h-6 border-t-2 border-r-2 border-[#FFD400]"
             aria-hidden="true"
           />
 
-          {/* STUDIO HEADER ROW */}
-          <div className="space-y-1.5">
-            <div className="font-mono text-[12px] sm:text-[13px] leading-[1.35] pl-1">
-              <div className="text-[#F0A824] font-semibold uppercase tracking-wider">
-                FIG. 02 // REVIEW STUDIO
-              </div>
-              <div className="text-[#D8D8E0]">Core Brief Analysis &amp; Scope Freeze Workbench</div>
+          {/* STUDIO HEADER ROW — Visual Hierarchy & Type Scale */}
+          <div className="space-y-2">
+            <div className="glass-1 glass-sheen rounded-[6px] px-3 py-1 inline-flex flex-wrap items-center gap-2">
+              <span className="eyebrow font-bold">FIG. 02 // REVIEW STUDIO</span>
+              <span className="ink-3">·</span>
+              <span className="font-mono type-caption normal-case ink-2">
+                Core Brief Analysis &amp; Scope Freeze Workbench
+              </span>
             </div>
 
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-0.5">
@@ -1265,8 +1271,8 @@ export function ReviewStudioPage() {
               </div>
             </div>
 
-            {/* RIGHT: REVIEW PIPELINE Card */}
-            <div className="lg:col-span-3 bg-[#161619] text-[#FFFFFF] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] p-3.5 flex flex-col justify-between gap-2.5">
+            {/* RIGHT: REVIEW PIPELINE Card — Layered Glass Tier 3 */}
+            <div className="lg:col-span-3 glass-3 glass-sheen text-[#FFFFFF] border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#2E2E34]">
                 <span className="inline-block bg-[#FFD400] text-[#0B0B0B] font-cinema font-bold text-[13.5px] uppercase tracking-[0.05em] px-3 py-0.5 rounded-[3px] border border-[#0B0B0B]">
                   REVIEW PIPELINE
@@ -1342,8 +1348,12 @@ export function ReviewStudioPage() {
             </div>
           </div>
 
-          {/* FULL-WIDTH GATE STATUS BAR */}
-          <div className="bg-[#161619] border-[2.5px] border-[#ECE7DC] rounded-[10px] shadow-[8px_8px_0_#0B0B0B] px-4 sm:px-6 py-3 flex flex-col lg:flex-row items-center justify-between gap-4">
+          {/* FULL-WIDTH GATE STATUS BAR — Layered Glass + Reactive State Light Spill */}
+          <div
+            className={`glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] px-4 sm:px-6 py-4 flex flex-col lg:flex-row items-center justify-between gap-4 transition-shadow ${
+              review.gate.status === 'GO' ? 'glow-go' : 'glow-hold'
+            }`}
+          >
             <div className="flex flex-wrap items-center gap-3">
               <span
                 className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-[6px] border-2 border-[#0B0B0B] font-cinema font-extrabold text-[18px] sm:text-[20px] uppercase tracking-[0.03em] shadow-[3px_3px_0_#000000] ${
@@ -1519,7 +1529,7 @@ export function ReviewStudioPage() {
                 {/* TAB 1: COMPILED BRIEF (v1) + FINDINGS + AUDIT SUB-SWITCHER */}
                 {primaryTab === 'brief_v1' ? (
                   <div className="space-y-4">
-                    <div className="bg-[#161619] border-2 border-[#ECE7DC] rounded-[8px] p-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="glass-2 glass-sheen border border-[#ECE7DC]/35 rounded-[10px] p-2 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
@@ -1891,7 +1901,7 @@ export function ReviewStudioPage() {
 
                     {/* SUB-VIEW: RECEIPT VERIFIER AUDIT LOG */}
                     {briefSubView === 'audit' ? (
-                      <div className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+                      <div className="glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
                         <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] flex items-center justify-between gap-2">
                           <span className="font-mono text-xs text-[#ECECEF]">
                             ~/4_verify_audit.log &mdash; Deterministic Code Receipt Verifier
@@ -2018,7 +2028,7 @@ export function ReviewStudioPage() {
                         {review.replyHistory.map((diff) => (
                           <div
                             key={`${diff.fromVersion}-${diff.toVersion}-${diff.appliedAt}`}
-                            className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden"
+                            className="glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden"
                           >
                             <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] flex items-center justify-between">
                               <span className="font-mono text-xs text-[#ECECEF]">
@@ -2066,7 +2076,7 @@ export function ReviewStudioPage() {
                   <div className="space-y-4">
                     {renderShareableLinkBanner()}
 
-                    <div className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
+                    <div className="glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
                       <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] font-mono text-xs text-[#ECECEF]">
                         ~/question_pack.md &mdash; Prioritised Blocking-First A/B/C Questions + Link
                       </div>

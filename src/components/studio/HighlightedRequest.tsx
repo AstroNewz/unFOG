@@ -137,8 +137,8 @@ export function HighlightedRequest({
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#161619] border-[2px] border-[#ECE7DC] rounded-[10px] shadow-[6px_6px_0_#0B0B0B] overflow-hidden">
-        <div className="bg-[#121214] px-4 py-2.5 border-b border-[#323238] flex items-center justify-between gap-2">
+      <div className="glass-3 glass-sheen border-[2px] border-[#ECE7DC]/45 rounded-[12px] shadow-[8px_8px_0_#0B0B0B] overflow-hidden">
+        <div className="bg-[#121214]/85 px-4 h-10 border-b border-white/12 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#E45865]" />
             <span className="w-2.5 h-2.5 rounded-full bg-[#F2C94C]" />
