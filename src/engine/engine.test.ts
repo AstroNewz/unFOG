@@ -413,6 +413,11 @@ describe('UnFOG Round 3 Core Invariants — NO RECEIPT, NO FACT (50-Case Adversa
     };
 
     const { updatedReview } = applyClientReply(withChecklist, SAMPLE_PRESETS[0].sampleReply);
+    expect(updatedReview.version).toBe(2);
+    // Applying the exact same reply a second time is strictly idempotent (stays Brief v2, no duplicate items)
+    const secondPass = applyClientReply(updatedReview, SAMPLE_PRESETS[0].sampleReply);
+    expect(secondPass.updatedReview.version).toBe(2);
+    expect(secondPass.updatedReview.items.length).toBe(updatedReview.items.length);
     expect(updatedReview.brief.checklist.some((c) => c.id === 'chk-user-custom1' && c.checked)).toBe(
       true
     );

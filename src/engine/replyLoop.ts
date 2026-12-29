@@ -89,7 +89,15 @@ export function applyVerifiedSignedReply(
       : `${ans.chosenLabel} (confirmed via signed client link).`;
 
     let matchedAny = false;
+    let alreadyConfirmedTarget = false;
     for (const item of updatedItems) {
+      if (
+        (item.id === ans.itemId || (ans.slotId && item.slotId === ans.slotId)) &&
+        item.label === 'CONFIRMED'
+      ) {
+        alreadyConfirmedTarget = true;
+      }
+
       const matchesTarget =
         item.id === ans.itemId ||
         (ans.slotId && item.slotId === ans.slotId) ||
@@ -127,7 +135,7 @@ export function applyVerifiedSignedReply(
       }
     }
 
-    if (!matchedAny) {
+    if (!matchedAny && !alreadyConfirmedTarget) {
       const newItem: VerifiedReviewItem = {
         id: `signed-reply-v${nextVersion}-${ans.number}`,
         label: 'CONFIRMED',
@@ -205,6 +213,25 @@ export function applyVerifiedSignedReply(
     signedPayload.answers
       .map((a) => `Q${a.number}${a.choice}: ${a.chosenLabel}${a.exactValue ? ` (${a.exactValue})` : ''}`)
       .join(' · ');
+
+  // Idempotency guard: if the exact same signed reply was already applied (0 new items collapsed),
+  // return the existing review without inflating Brief version or duplicating replyHistory.
+  if (resolved.length === 0 && newlyConfirmed.length === 0) {
+    const noOpDiff: ReplyDiff = {
+      fromVersion: review.version,
+      toVersion: review.version,
+      replyText: summaryReplyDisplay,
+      maskedReplyText: summaryReplyDisplay,
+      resolved: [],
+      newlyConfirmed: [],
+      stillBlockingCount: review.gate.blockingCount,
+      previousGate: review.gate,
+      newGate: review.gate,
+      appliedAt: new Date().toISOString(),
+      viaSignedLink: true,
+    };
+    return { updatedReview: review, diff: noOpDiff };
+  }
 
   const diff: ReplyDiff = {
     fromVersion: review.version,
@@ -463,6 +490,23 @@ export function applyClientReply(
     checklist: mergeChecklistState(review.brief.checklist, compiled.checklist),
   };
   const updatedQuestions = buildCollapseQuestions(updatedItems, review.pack);
+
+  // Idempotency guard: applying an already-applied or non-matching reply twice will not inflate version
+  if (resolved.length === 0 && newlyConfirmed.length === 0) {
+    const noOpDiff: ReplyDiff = {
+      fromVersion: review.version,
+      toVersion: review.version,
+      replyText: rawReplyText.trim(),
+      maskedReplyText: activeReply,
+      resolved: [],
+      newlyConfirmed: [],
+      stillBlockingCount: review.gate.blockingCount,
+      previousGate: review.gate,
+      newGate: review.gate,
+      appliedAt: new Date().toISOString(),
+    };
+    return { updatedReview: review, diff: noOpDiff };
+  }
 
   const diff: ReplyDiff = {
     fromVersion: review.version,
