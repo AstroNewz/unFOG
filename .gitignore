@@ -25,3 +25,4 @@ npm-debug.log*
 
 # local submission decks
 *.pdf
+*.pptx

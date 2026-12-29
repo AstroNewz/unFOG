@@ -3,7 +3,11 @@
 > **NO RECEIPT, NO FACT.**  
 > A project-brief reviewer that quotes the client verbatim, flags foggy English & Hinglish phrasing, verifies every fact with deterministic code, and keeps every unknown marked **"To be confirmed"**.
 
-Built by **Team BraKet** (`<messy request | clear brief>`) for **The BriefReady Challenge**.
+Built by **Team ⟨Bra|Ket⟩** (`⟨messy request | clear brief⟩`) for **The BriefReady Challenge**.
+
+- **Live Production App:** [https://www.hadamard.xyz](https://www.hadamard.xyz) (Mirror: [https://unfog-sigma.vercel.app](https://unfog-sigma.vercel.app))
+- **Source Repository:** [https://github.com/Sanumishra05/unFOG](https://github.com/Sanumishra05/unFOG)
+- **Automated Test Suite:** `npm test` — **10 Vitest suites · 50/50 Adversarial Cases · 0 Unsupported Confirmed Items**
 
 ---
 
