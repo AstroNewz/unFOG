@@ -22,3 +22,6 @@ Thumbs.db
 npm-debug.log*
 *.tsbuildinfo
 .vercel
+
+# local submission decks
+*.pdf
